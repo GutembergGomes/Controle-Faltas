@@ -5863,6 +5863,319 @@
             document.getElementById('modal-escala').classList.remove('active');
         }
 
+        function normalizarTextoImportacaoEscala(valor) {
+            return String(valor ?? '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toUpperCase();
+        }
+
+        function inferirAnoImportacaoEscala(fileName, sheetName, rows) {
+            const linhasTopo = (rows || []).slice(0, 6).map(row => (row || []).join(' ')).join(' ');
+            const texto = `${fileName || ''} ${sheetName || ''} ${linhasTopo}`;
+            const anoCompleto = texto.match(/\b(20\d{2})\b/);
+            if (anoCompleto) return parseInt(anoCompleto[1], 10);
+
+            const dataCurta = texto.match(/(?:^|\D)(\d{1,2})[\s._-]+(\d{1,2})[\s._-]+(\d{2})(?:\D|$)/);
+            if (dataCurta) return 2000 + parseInt(dataCurta[3], 10);
+
+            return new Date().getFullYear();
+        }
+
+        function formatarISODataEscala(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function ajustarAnoDataImportacaoEscala(date, anoInferido) {
+            if (!date || isNaN(date.getTime())) return null;
+            const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            if (anoInferido && Math.abs(d.getFullYear() - anoInferido) > 1) {
+                d.setFullYear(anoInferido);
+            }
+            return d;
+        }
+
+        function parseDataImportacaoEscala(valor, anoInferido) {
+            if (valor instanceof Date) return ajustarAnoDataImportacaoEscala(valor, anoInferido);
+
+            if (typeof valor === 'number' && isFinite(valor) && valor > 25000 && valor < 70000 && typeof XLSX !== 'undefined') {
+                const parsed = XLSX.SSF.parse_date_code(valor);
+                if (parsed) return ajustarAnoDataImportacaoEscala(new Date(parsed.y, parsed.m - 1, parsed.d), anoInferido);
+            }
+
+            const textoOriginal = String(valor ?? '').trim();
+            if (!textoOriginal) return null;
+
+            const texto = textoOriginal.replace(/\./g, '').trim();
+            const meses = {
+                jan: 0, janeiro: 0,
+                fev: 1, fevereiro: 1,
+                mar: 2, marco: 2, marco: 2,
+                abr: 3, abril: 3,
+                mai: 4, maio: 4,
+                jun: 5, junho: 5,
+                jul: 6, julho: 6,
+                ago: 7, agosto: 7,
+                set: 8, setembro: 8,
+                out: 9, outubro: 9,
+                nov: 10, novembro: 10,
+                dez: 11, dezembro: 11
+            };
+
+            let match = texto.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+            if (match) {
+                return ajustarAnoDataImportacaoEscala(new Date(parseInt(match[1], 10), parseInt(match[2], 10) - 1, parseInt(match[3], 10)), anoInferido);
+            }
+
+            match = texto.match(/^(\d{1,2})[-/ ]([a-zA-ZçÇãÃéÉ]{3,9}|\d{1,2})(?:[-/ ](\d{2,4}))?$/);
+            if (match) {
+                const dia = parseInt(match[1], 10);
+                const mesTexto = normalizarTextoImportacaoEscala(match[2]).toLowerCase();
+                const mes = /^\d+$/.test(mesTexto) ? parseInt(mesTexto, 10) - 1 : meses[mesTexto];
+                if (mes >= 0 && mes <= 11) {
+                    let ano = anoInferido || new Date().getFullYear();
+                    if (match[3]) {
+                        ano = parseInt(match[3], 10);
+                        if (ano < 100) ano += 2000;
+                    }
+                    return new Date(ano, mes, dia);
+                }
+            }
+
+            return null;
+        }
+
+        function detectarColunaCabecalhoEscala(headers, patterns) {
+            for (let c = 0; c < headers.length; c++) {
+                const texto = headers[c] || '';
+                if (patterns.some(pattern => pattern.test(texto))) return c;
+            }
+            return -1;
+        }
+
+        function extrairMatriculaImportacaoEscala(valor) {
+            const texto = String(valor ?? '').trim();
+            if (!texto || /#N\/A/i.test(texto)) return '';
+            const match = texto.match(/\d{4,8}/);
+            return match ? String(parseInt(match[0], 10)) : '';
+        }
+
+        function extrairPadraoImportacaoEscala(valorLinha, valorPadrao) {
+            const texto = `${valorPadrao ?? ''} ${valorLinha ?? ''}`;
+            const match = texto.match(/\b(\d{1,2})\s*[xX]\s*(\d{1,2})\b/);
+            return match ? `${parseInt(match[1], 10)}x${parseInt(match[2], 10)}` : '6x1';
+        }
+
+        function encontrarLayoutEscalaXlsx(rows, sheetName, fileName) {
+            const topo = (rows || []).slice(0, 10).map(row => (row || []).join(' ')).join(' ');
+            const topoNorm = normalizarTextoImportacaoEscala(topo);
+            if (/BANCO DE HORAS|CONTROLE DE BANCO/.test(topoNorm)) return null;
+
+            const anoInferido = inferirAnoImportacaoEscala(fileName, sheetName, rows);
+            const limite = Math.min(rows.length, 30);
+
+            for (let r = 0; r < limite; r++) {
+                const row = rows[r] || [];
+                const prev = rows[r - 1] || [];
+                const maxCols = Math.max(row.length, prev.length);
+                const headers = [];
+                const dateColumns = [];
+
+                for (let c = 0; c < maxCols; c++) {
+                    headers[c] = normalizarTextoImportacaoEscala(`${prev[c] ?? ''} ${row[c] ?? ''}`);
+                    const data = parseDataImportacaoEscala(row[c], anoInferido);
+                    if (data) dateColumns.push({ index: c, date: data, iso: formatarISODataEscala(data) });
+                }
+
+                if (dateColumns.length < 5) continue;
+
+                const idCol = detectarColunaCabecalhoEscala(headers, [
+                    /\bI\.?\s*D\.?\b/,
+                    /\bID\b/,
+                    /\bN[ºO]?\s*PESS/,
+                    /\bCADASTRO\b/,
+                    /\bMATRICULA\b/
+                ]);
+                const nomeCol = detectarColunaCabecalhoEscala(headers, [
+                    /\bCOLABORADOR\b/,
+                    /\bNOME COMPLETO\b/,
+                    /\bNOME\b/
+                ]);
+
+                if (idCol === -1 || nomeCol === -1) continue;
+
+                return {
+                    headerRow: r,
+                    idCol,
+                    nomeCol,
+                    cargoCol: detectarColunaCabecalhoEscala(headers, [/\bCARGO\b/, /\bFUNCAO\b/]),
+                    turnoCol: detectarColunaCabecalhoEscala(headers, [/\bTURNO\b/]),
+                    horarioCol: detectarColunaCabecalhoEscala(headers, [/\bHORARIO\b/]),
+                    padraoCol: detectarColunaCabecalhoEscala(headers, [/\bCODIGO ESCALA\b/, /\bESCALA\b/]),
+                    responsavelCol: detectarColunaCabecalhoEscala(headers, [/\bRESPONSAVEL\b/]),
+                    equipCol: detectarColunaCabecalhoEscala(headers, [/\bEQUIP\b/, /\bFROTA\b/]),
+                    dateColumns
+                };
+            }
+
+            return null;
+        }
+
+        function extrairImportacaoEscalaXlsx(wb, fileName) {
+            const candidatas = [];
+
+            wb.SheetNames.forEach(sheetName => {
+                const ws = wb.Sheets[sheetName];
+                const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
+                const layout = encontrarLayoutEscalaXlsx(rows, sheetName, fileName);
+                if (!layout) return;
+
+                const porMatricula = new Map();
+
+                for (let r = layout.headerRow + 1; r < rows.length; r++) {
+                    const row = rows[r] || [];
+                    const matriculaInt = extrairMatriculaImportacaoEscala(row[layout.idCol]);
+                    if (!matriculaInt) continue;
+
+                    const nome = String(row[layout.nomeCol] ?? '').trim();
+                    const nomeNorm = normalizarTextoImportacaoEscala(nome);
+                    if (!nome || /#N\/A/.test(nomeNorm)) continue;
+
+                    const linhaTexto = row.map(v => String(v ?? '')).join(' ');
+                    const padrao = extrairPadraoImportacaoEscala(linhaTexto, layout.padraoCol >= 0 ? row[layout.padraoCol] : '');
+                    const folgasExtras = [];
+
+                    layout.dateColumns.forEach(col => {
+                        const valor = normalizarTextoImportacaoEscala(row[col.index]);
+                        if (/^F(?:OLGA)?$/.test(valor)) folgasExtras.push(col.iso);
+                    });
+
+                    const existente = porMatricula.get(matriculaInt);
+                    const registro = existente || {
+                        matriculaRaw: row[layout.idCol],
+                        matriculaInt,
+                        nome,
+                        padrao,
+                        ultimaFolga: null,
+                        folgasExtras: []
+                    };
+
+                    registro.padrao = padrao || registro.padrao;
+                    registro.ultimaFolga = folgasExtras.length ? folgasExtras[folgasExtras.length - 1] : registro.ultimaFolga;
+                    registro.folgasExtras = Array.from(new Set([...(registro.folgasExtras || []), ...folgasExtras])).sort();
+                    porMatricula.set(matriculaInt, registro);
+                }
+
+                const funcionariosImportados = Array.from(porMatricula.values());
+                if (!funcionariosImportados.length) return;
+
+                const datas = layout.dateColumns.map(c => c.date).sort((a, b) => a - b);
+                const dataInicio = datas.length ? formatarISODataEscala(datas[0]) : '';
+                const dataFim = datas.length ? datas[datas.length - 1] : null;
+                const dias = datas.length && dataFim
+                    ? Math.max(7, Math.min(60, Math.round((dataFim - datas[0]) / (1000 * 60 * 60 * 24)) + 1))
+                    : 14;
+
+                candidatas.push({
+                    sheetName,
+                    funcionariosImportados,
+                    dateColumns: layout.dateColumns,
+                    dataInicio,
+                    dias,
+                    padraoPadrao: calcularPadraoMaisComum(funcionariosImportados),
+                    score: funcionariosImportados.length * 100 + layout.dateColumns.length
+                });
+            });
+
+            if (!candidatas.length) return null;
+            candidatas.sort((a, b) => b.score - a.score);
+            candidatas[0].planilhasReconhecidas = candidatas.map(c => ({
+                nome: c.sheetName,
+                funcionarios: c.funcionariosImportados.length
+            }));
+            return candidatas[0];
+        }
+
+        function calcularPadraoMaisComum(funcionariosImportados) {
+            const contagem = {};
+            funcionariosImportados.forEach(f => {
+                const padrao = (f.padrao || '').toLowerCase();
+                if (!padrao) return;
+                contagem[padrao] = (contagem[padrao] || 0) + 1;
+            });
+            return Object.entries(contagem).sort((a, b) => b[1] - a[1])[0]?.[0] || '6x1';
+        }
+
+        function aplicarImportacaoEscalaDetectada(fileName, dadosImportacao) {
+            const funcionariosImportados = dadosImportacao.funcionariosImportados || [];
+            if (!funcionariosImportados.length) return false;
+
+            abrirModalEscala();
+            document.getElementById('escala-nome').value = `Importada ${dadosImportacao.sheetName || ''} (${fileName}) - ${new Date().toLocaleDateString()}`.trim();
+
+            if (dadosImportacao.dataInicio) {
+                document.getElementById('escala-data-inicio').value = dadosImportacao.dataInicio;
+            } else if (dadosImportacao.dateColumns && dadosImportacao.dateColumns.length > 0) {
+                const datas = dadosImportacao.dateColumns.map(c => c.date).sort((a, b) => a - b);
+                document.getElementById('escala-data-inicio').value = formatarISODataEscala(datas[0]);
+            }
+
+            if (dadosImportacao.dias) document.getElementById('escala-dias').value = dadosImportacao.dias;
+
+            const padraoSelect = document.getElementById('escala-padrao');
+            const padraoComum = (dadosImportacao.padraoPadrao || calcularPadraoMaisComum(funcionariosImportados)).toLowerCase();
+            if (padraoSelect && Array.from(padraoSelect.options).some(o => o.value.toLowerCase() === padraoComum)) {
+                padraoSelect.value = padraoComum;
+            }
+
+            const select = document.getElementById('escala-funcionarios');
+            Array.from(select.options).forEach(o => o.selected = false);
+
+            let encontrados = 0;
+            let folgasDetectadas = 0;
+            window.funcionariosImportadosTemp = funcionariosImportados;
+
+            funcionariosImportados.forEach(imp => {
+                let option = Array.from(select.options).find(o => parseInt(o.value).toString() === imp.matriculaInt);
+                if (!option) {
+                    option = document.createElement('option');
+                    option.value = imp.matriculaInt;
+                    option.textContent = `${imp.matriculaInt} - ${imp.nome || 'Importado da planilha'}`;
+                    select.appendChild(option);
+                }
+                option.selected = true;
+                encontrados++;
+                if (imp.ultimaFolga) folgasDetectadas++;
+            });
+
+            if (encontrados > 0) {
+                const allOptions = Array.from(select.options);
+                select.innerHTML = '';
+                const selecionados = allOptions.filter(opt => opt.selected);
+                selecionados.forEach(opt => {
+                    opt.textContent = 'OK ' + opt.textContent.replace(/^OK\s+|^✅\s+/, '');
+                    opt.style.display = 'block';
+                    select.appendChild(opt);
+                });
+
+                window.allFuncOptionsCache = allOptions;
+                const helpText = document.querySelector('#escala-funcionarios + p');
+                if (helpText) {
+                    const outras = (dadosImportacao.planilhasReconhecidas || []).filter(p => p.nome !== dadosImportacao.sheetName);
+                    const extra = outras.length ? ` Outras abas reconhecidas: ${outras.map(p => `${p.nome} (${p.funcionarios})`).join(', ')}.` : '';
+                    helpText.innerHTML = `Aba importada: <b>${dadosImportacao.sheetName || 'planilha'}</b>. Exibindo <b>${encontrados}</b> funcionários.${extra} <a href="#" onclick="restaurarListaFuncionarios(event)" class="text-blue-500 hover:underline">Mostrar todos</a>`;
+                }
+            }
+
+            showMessage(`${encontrados} funcionários identificados na aba ${dadosImportacao.sheetName || 'selecionada'}. ${folgasDetectadas} datas de folga detectadas.`, 'success');
+            return true;
+        }
+
         async function processarImportacaoEscala(input) {
             console.log('Iniciando processarImportacaoEscala');
             try {
@@ -5940,6 +6253,11 @@
                     if (typeof XLSX === 'undefined') throw new Error('Biblioteca SheetJS não carregada. Use CSV ou recarregue a página.');
                     const data = await file.arrayBuffer();
                     const wb = XLSX.read(data, { type: 'array', cellDates: true });
+                    const importacaoEstruturada = extrairImportacaoEscalaXlsx(wb, file.name);
+                    if (importacaoEstruturada && aplicarImportacaoEscalaDetectada(file.name, importacaoEstruturada)) {
+                        return;
+                    }
+
                     const firstSheet = wb.SheetNames[0];
                     const ws = wb.Sheets[firstSheet];
                     const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
@@ -6204,7 +6522,8 @@
                     matricula: matricula, 
                     // Se tiver importado, usa a folga detectada, senão null
                     ultimaFolga: imp ? imp.ultimaFolga : null,
-                    padrao: imp ? imp.padrao : null
+                    padrao: imp ? imp.padrao : null,
+                    folgasExtras: imp && Array.isArray(imp.folgasExtras) ? imp.folgasExtras : []
                 };
             });
             
