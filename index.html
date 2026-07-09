@@ -91,8 +91,96 @@
         .dark ::placeholder { color: #94a3b8; }
         .dark td, .dark th { color: #e5e7eb; }
         /* Estilos da Escala */
+        .grid-sticky { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
         .grid-sticky thead th { position: sticky; top: 0; background: #f8fafc; z-index: 1; }
         .dark .grid-sticky thead th { background: #374151; }
+        .escala-scroll-wrap { position: relative; }
+        .escala-hidden-table { position: absolute; left: -100000px; top: 0; }
+        .escala-grid-shell {
+            max-height: 70vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.75rem;
+            background: #ffffff;
+        }
+        .dark .escala-grid-shell {
+            border-color: #374151;
+            background: #1f2937;
+        }
+        .escala-grid-visual { display: flex; align-items: flex-start; min-width: 100%; width: 100%; }
+        .escala-pane-fixa,
+        .escala-pane-acoes {
+            flex: none;
+            background: inherit;
+        }
+        .escala-pane-fixa { box-shadow: 1px 0 0 rgba(148, 163, 184, 0.35); }
+        .escala-pane-acoes { box-shadow: -1px 0 0 rgba(148, 163, 184, 0.35); }
+        .escala-pane-datas { flex: 1; min-width: 0; background: inherit; }
+        .escala-datas-scroll { overflow-x: auto; overflow-y: hidden; }
+        .escala-visual-table { border-collapse: separate; border-spacing: 0; width: max-content; background: inherit; }
+        .escala-visual-table thead th { position: sticky; top: 0; background: #f8fafc; z-index: 5; }
+        .dark .escala-visual-table thead th { background: #374151; }
+        .escala-visual-table th,
+        .escala-visual-table td { white-space: nowrap; }
+        .escala-linha-dados td { height: 42px; }
+        .escala-col-fixa { position: sticky; left: var(--sticky-left, 0px); }
+        .escala-col-acoes { position: sticky; right: 0; min-width: 118px; width: 118px; box-shadow: -1px 0 0 rgba(148, 163, 184, 0.45); }
+        .escala-col-head { z-index: 20 !important; }
+        .escala-col-body { z-index: 10; }
+        .escala-col-equip { --sticky-left: 0px; min-width: 120px; width: 120px; max-width: 120px; }
+        .escala-col-id { --sticky-left: 120px; min-width: 72px; width: 72px; max-width: 72px; }
+        .escala-col-colaborador { --sticky-left: 192px; min-width: 240px; width: 240px; max-width: 240px; }
+        .escala-col-turno { --sticky-left: 432px; min-width: 138px; width: 138px; max-width: 138px; }
+        .escala-col-horario { --sticky-left: 570px; min-width: 110px; width: 110px; max-width: 110px; }
+        .escala-col-escala { --sticky-left: 680px; min-width: 78px; width: 78px; max-width: 78px; }
+        .escala-col-responsavel { --sticky-left: 758px; min-width: 140px; width: 140px; max-width: 140px; box-shadow: 1px 0 0 rgba(148, 163, 184, 0.45), 8px 0 14px -12px rgba(15, 23, 42, 0.6); }
+        .escala-col-data { min-width: 40px; width: 40px; max-width: 40px; }
+        .escala-manager-panel {
+            border: 1px solid #e5e7eb;
+            border-radius: 0.75rem;
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        }
+        .dark .escala-manager-panel {
+            border-color: #374151;
+            background: linear-gradient(180deg, #1f2937 0%, #111827 100%);
+        }
+        .escala-search-list {
+            max-height: 320px;
+            overflow-y: auto;
+        }
+        .escala-person-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            background: #ffffff;
+        }
+        .dark .escala-person-row {
+            border-color: #374151;
+            background: #1f2937;
+        }
+        .escala-person-main {
+            min-width: 0;
+        }
+        .escala-person-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 600;
+        }
+        .escala-person-meta {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        .dark .escala-person-meta { color: #cbd5e1; }
+        
         .cell-folga { background: #6b21a8; color: #fff; font-weight: 700; text-align: center; }
         .cell-trabalho { background: #ffffff; color: #0f172a; text-align: center; }
         .dark .cell-trabalho { background: #1f2937; color: #e5e7eb; }
@@ -109,7 +197,7 @@
             /* Esconde coluna de ações na impressão */
             #escala-tabela th:last-child, #escala-tabela td:last-child { display: none; }
             /* Remove scroll */
-            .overflow-x-auto { overflow: visible !important; max-height: none !important; }
+            .overflow-x-auto, .escala-scroll-wrap { overflow: visible !important; max-height: none !important; }
         }
     </style>
 </head>
@@ -581,12 +669,48 @@
                         <button onclick="exportarEscalaExcel()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition duration-200">
                             <i class="fas fa-file-excel mr-2"></i>Excel
                         </button>
-                        <button onclick="abrirModalAdicionarFuncionarioEscala()" class="px-4 py-2 bg-[#5D5CDE] text-white rounded-lg hover:bg-[#4A4BC9] transition duration-200">
-                            <i class="fas fa-user-plus mr-2"></i>Adicionar
+                        <button onclick="focarGerenciadorEscala()" class="px-4 py-2 bg-[#5D5CDE] text-white rounded-lg hover:bg-[#4A4BC9] transition duration-200">
+                            <i class="fas fa-user-plus mr-2"></i>Gerenciar
                         </button>
                         <button id="btn-recarregar-escala" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white transition duration-200">
                             <i class="fas fa-sync-alt"></i>
                         </button>
+                    </div>
+                </div>
+                <div id="escala-gerenciador" class="escala-manager-panel hidden p-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h3 class="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                                <i class="fas fa-user-cog text-[#5D5CDE]"></i>
+                                Funcionários da escala
+                            </h3>
+                            <p id="escala-gerenciador-resumo" class="text-sm text-gray-600 dark:text-gray-400 mt-1"></p>
+                        </div>
+                        <button type="button" onclick="abrirModalAdicionarFuncionarioEscala()" class="w-full lg:w-auto px-4 py-2 border border-[#5D5CDE] text-[#5D5CDE] dark:text-indigo-300 rounded-lg hover:bg-[#5D5CDE]/10 transition duration-200">
+                            <i class="fas fa-list-check mr-2"></i>Lista completa
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="space-y-3">
+                            <div class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-2">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Adicionar funcionário</label>
+                                    <input type="text" id="escala-add-busca" placeholder="Matrícula ou nome" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Última folga</label>
+                                    <input type="date" id="escala-add-ultima-folga" class="w-full md:w-44 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700 dark:text-white">
+                                </div>
+                            </div>
+                            <div id="escala-add-resultados" class="escala-search-list space-y-2"></div>
+                        </div>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Remover funcionário</label>
+                                <input type="text" id="escala-remover-busca" placeholder="Buscar na escala" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700 dark:text-white">
+                            </div>
+                            <div id="escala-funcionarios-ativos" class="escala-search-list space-y-2"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -596,11 +720,35 @@
                     <h2 id="escala-titulo" class="text-xl font-semibold text-gray-900 dark:text-white">Nenhuma escala selecionada</h2>
                     <p id="escala-subtitulo" class="text-gray-600 dark:text-gray-400 text-sm mt-1"></p>
                 </div>
-                <div class="overflow-x-auto max-h-[70vh]">
-                    <table id="escala-tabela" class="min-w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden grid-sticky">
+                <div class="escala-scroll-wrap">
+                    <table id="escala-tabela" class="min-w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden grid-sticky escala-hidden-table" aria-hidden="true">
                         <thead id="escala-thead" class="bg-gray-50 dark:bg-gray-700"></thead>
                         <tbody id="escala-tbody" class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800"></tbody>
                     </table>
+                    <div id="escala-grid-shell" class="escala-grid-shell">
+                        <div class="escala-grid-visual">
+                            <div class="escala-pane-fixa">
+                                <table id="escala-fixa-tabela" class="escala-visual-table text-sm">
+                                    <thead id="escala-fixa-thead" class="bg-gray-50 dark:bg-gray-700"></thead>
+                                    <tbody id="escala-fixa-tbody" class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800"></tbody>
+                                </table>
+                            </div>
+                            <div class="escala-pane-datas">
+                                <div id="escala-datas-scroll" class="escala-datas-scroll">
+                                    <table id="escala-datas-tabela" class="escala-visual-table text-sm">
+                                        <thead id="escala-datas-thead" class="bg-gray-50 dark:bg-gray-700"></thead>
+                                        <tbody id="escala-datas-tbody" class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="escala-pane-acoes">
+                                <table id="escala-acoes-tabela" class="escala-visual-table text-sm">
+                                    <thead id="escala-acoes-thead" class="bg-gray-50 dark:bg-gray-700"></thead>
+                                    <tbody id="escala-acoes-tbody" class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -3196,7 +3344,11 @@
         let escalasCache = []; // Cache local de escalas
 
         async function carregarEscalas() {
-            if (!sb) return JSON.parse(localStorage.getItem('escalas') || '[]');
+            if (!sb) {
+                const escalasLocais = JSON.parse(localStorage.getItem('escalas') || '[]');
+                escalasCache = Array.isArray(escalasLocais) ? escalasLocais : [];
+                return escalasCache;
+            }
             
             try {
                 // Carrega escalas
@@ -3248,7 +3400,9 @@
             } catch (error) {
                 console.error('Erro ao carregar escalas do banco:', error);
                 // Fallback local
-                return JSON.parse(localStorage.getItem('escalas') || '[]');
+                const escalasLocais = JSON.parse(localStorage.getItem('escalas') || '[]');
+                escalasCache = Array.isArray(escalasLocais) ? escalasLocais : [];
+                return escalasCache;
             }
         }
 
@@ -3389,12 +3543,221 @@
 
         // Wrappers compatíveis com o código existente
         function carregarEscalasLocal() {
+            if (!Array.isArray(escalasCache) || escalasCache.length === 0) {
+                try {
+                    const escalasLocais = JSON.parse(localStorage.getItem('escalas') || '[]');
+                    escalasCache = Array.isArray(escalasLocais) ? escalasLocais : [];
+                } catch (error) {
+                    console.warn('Erro ao ler escalas locais:', error);
+                    escalasCache = [];
+                }
+            }
             return escalasCache;
         }
 
         function salvarEscalasLocal(escalas) {
             escalasCache = escalas;
             localStorage.setItem('escalas', JSON.stringify(escalas));
+        }
+
+        function escaparHtmlEscala(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escaparJsEscala(value) {
+            return String(value ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'");
+        }
+
+        function normalizarBuscaEscala(value) {
+            return String(value || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .trim();
+        }
+
+        function getMatriculaEscalaItem(item) {
+            return String(item && typeof item === 'object' ? item.matricula : item);
+        }
+
+        function obterFuncionarioPorMatricula(matricula) {
+            return funcionarios.find(f => String(f.cadastro) === String(matricula));
+        }
+
+        function getEscalasDisponiveisEscala() {
+            return sb ? escalasCache : carregarEscalasLocal();
+        }
+
+        function getEscalaSelecionadaAtual() {
+            const select = document.getElementById('select-escala');
+            if (!select || !select.value) return null;
+
+            const escalas = getEscalasDisponiveisEscala();
+            return Array.isArray(escalas)
+                ? escalas.find(e => String(e.id) === String(select.value)) || null
+                : null;
+        }
+
+        function funcionarioCombinaBuscaEscala(funcionario, termo) {
+            if (!termo) return true;
+            const campos = [
+                funcionario.cadastro,
+                funcionario.nome,
+                funcionario.cargo,
+                funcionario.descricaoLocal,
+                funcionario.frente,
+                funcionario.turno,
+                funcionario.lider
+            ];
+
+            return campos.some(campo => normalizarBuscaEscala(campo).includes(termo));
+        }
+
+        function montarLinhaGerenciadorEscala(escalaId, matricula, tipo) {
+            const funcionario = obterFuncionarioPorMatricula(matricula);
+            const nome = funcionario ? funcionario.nome : `Matrícula ${matricula}`;
+            const meta = funcionario
+                ? [funcionario.cadastro, funcionario.turno, funcionario.frente || funcionario.descricaoLocal, funcionario.lider].filter(Boolean).join(' • ')
+                : `Matrícula ${matricula}`;
+            const acao = tipo === 'add'
+                ? `<button type="button" onclick="adicionarFuncionarioEscalaRapido('${escaparJsEscala(escalaId)}', '${escaparJsEscala(matricula)}')" class="flex-none px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition"><i class="fas fa-plus mr-1"></i>Adicionar</button>`
+                : `<button type="button" onclick="removerFuncionarioEscala('${escaparJsEscala(escalaId)}', '${escaparJsEscala(matricula)}')" class="flex-none px-3 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition"><i class="fas fa-user-minus mr-1"></i>Remover</button>`;
+
+            return `
+                <div class="escala-person-row">
+                    <div class="escala-person-main">
+                        <div class="escala-person-name text-gray-900 dark:text-white" title="${escaparHtmlEscala(nome)}">${escaparHtmlEscala(nome)}</div>
+                        <div class="escala-person-meta" title="${escaparHtmlEscala(meta)}">${escaparHtmlEscala(meta)}</div>
+                    </div>
+                    ${acao}
+                </div>
+            `;
+        }
+
+        function atualizarGerenciadorEscala(escala) {
+            const panel = document.getElementById('escala-gerenciador');
+            const resumo = document.getElementById('escala-gerenciador-resumo');
+            const addBusca = document.getElementById('escala-add-busca');
+            const removeBusca = document.getElementById('escala-remover-busca');
+            const addResultados = document.getElementById('escala-add-resultados');
+            const ativosLista = document.getElementById('escala-funcionarios-ativos');
+            if (!panel || !resumo || !addResultados || !ativosLista) return;
+
+            if (!escala) {
+                panel.classList.add('hidden');
+                resumo.textContent = '';
+                addResultados.innerHTML = '';
+                ativosLista.innerHTML = '';
+                return;
+            }
+
+            panel.classList.remove('hidden');
+            const matriculasAtivas = new Set((escala.funcionarios || []).map(getMatriculaEscalaItem));
+            const termoAdd = normalizarBuscaEscala(addBusca ? addBusca.value : '');
+            const termoRemove = normalizarBuscaEscala(removeBusca ? removeBusca.value : '');
+            const funcionariosDisponiveis = funcionarios
+                .filter(f => !matriculasAtivas.has(String(f.cadastro)))
+                .filter(f => funcionarioCombinaBuscaEscala(f, termoAdd))
+                .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+
+            const funcionariosAtivos = (escala.funcionarios || [])
+                .map(getMatriculaEscalaItem)
+                .map(matricula => ({ matricula, funcionario: obterFuncionarioPorMatricula(matricula) }))
+                .filter(item => {
+                    if (!termoRemove) return true;
+                    const f = item.funcionario || { cadastro: item.matricula, nome: `Matrícula ${item.matricula}` };
+                    return funcionarioCombinaBuscaEscala(f, termoRemove);
+                })
+                .sort((a, b) => {
+                    const nomeA = a.funcionario ? a.funcionario.nome : `Matrícula ${a.matricula}`;
+                    const nomeB = b.funcionario ? b.funcionario.nome : `Matrícula ${b.matricula}`;
+                    return nomeA.localeCompare(nomeB);
+                });
+
+            resumo.textContent = `${matriculasAtivas.size} funcionário(s) na escala • ${funcionariosDisponiveis.length} disponível(is) para adicionar`;
+
+            addResultados.innerHTML = funcionariosDisponiveis.length
+                ? funcionariosDisponiveis.slice(0, 12).map(f => montarLinhaGerenciadorEscala(escala.id, f.cadastro, 'add')).join('')
+                : '<div class="text-sm text-gray-500 dark:text-gray-400 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center">Nenhum funcionário disponível.</div>';
+
+            ativosLista.innerHTML = funcionariosAtivos.length
+                ? funcionariosAtivos.map(item => montarLinhaGerenciadorEscala(escala.id, item.matricula, 'remove')).join('')
+                : '<div class="text-sm text-gray-500 dark:text-gray-400 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center">Nenhum funcionário na escala.</div>';
+        }
+
+        function renderGerenciadorEscalaAtual() {
+            atualizarGerenciadorEscala(getEscalaSelecionadaAtual());
+        }
+
+        function focarGerenciadorEscala() {
+            const escala = getEscalaSelecionadaAtual();
+            if (!escala) {
+                showMessage('Selecione uma escala primeiro.', 'warning');
+                return;
+            }
+
+            atualizarGerenciadorEscala(escala);
+            const panel = document.getElementById('escala-gerenciador');
+            if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => {
+                const input = document.getElementById('escala-add-busca');
+                if (input) input.focus();
+            }, 250);
+        }
+
+        async function adicionarFuncionarioEscalaRapido(escalaId, matricula) {
+            const ultimaFolgaInput = document.getElementById('escala-add-ultima-folga');
+            const ultimaFolga = ultimaFolgaInput ? ultimaFolgaInput.value : '';
+            if (!ultimaFolga) {
+                showMessage('Informe a data da última folga.', 'warning');
+                if (ultimaFolgaInput) ultimaFolgaInput.focus();
+                return;
+            }
+
+            const escalas = getEscalasDisponiveisEscala();
+            const escala = Array.isArray(escalas) ? escalas.find(e => String(e.id) === String(escalaId)) : null;
+            if (!escala) {
+                showMessage('Escala não encontrada.', 'warning');
+                return;
+            }
+
+            const matriculasAtivas = new Set((escala.funcionarios || []).map(getMatriculaEscalaItem));
+            if (matriculasAtivas.has(String(matricula))) {
+                showMessage('Funcionário já está nesta escala.', 'warning');
+                return;
+            }
+
+            const novoFuncionario = { matricula: String(matricula), ultimaFolga, padrao: null, folgasExtras: [] };
+            const funcionario = obterFuncionarioPorMatricula(matricula);
+            const nome = funcionario ? funcionario.nome : `Matrícula ${matricula}`;
+
+            if (sb) {
+                const ok = await adicionarFuncionarioEscalaDB(escalaId, novoFuncionario);
+                if (!ok) {
+                    showMessage('Erro ao adicionar funcionário no banco.', 'error');
+                    return;
+                }
+
+                await carregarEscalas();
+                const escalaAtualizada = escalasCache.find(e => String(e.id) === String(escalaId));
+                renderGridEscala(escalaAtualizada);
+            } else {
+                escala.funcionarios = Array.isArray(escala.funcionarios) ? escala.funcionarios : [];
+                escala.funcionarios.push(novoFuncionario);
+                salvarEscalasLocal(escalas);
+                renderGridEscala(escala);
+            }
+
+            const busca = document.getElementById('escala-add-busca');
+            if (busca) busca.value = '';
+            showMessage(`${nome} adicionado à escala.`, 'success');
         }
 
         function popularFuncionariosSelectEscala() {
@@ -3530,6 +3893,8 @@
                 sub.textContent = '';
                 thead.innerHTML = '';
                 tbody.innerHTML = '';
+                limparGridEscalaVisual();
+                atualizarGerenciadorEscala(null);
                 return;
             }
 
@@ -3545,13 +3910,13 @@
 
             // Cabeçalho
             let h1 = '<tr class="bg-green-600 text-white">';
-            h1 += '<th class="px-3 py-2 text-left text-xs font-bold uppercase tracking-wider sticky left-0 z-20 bg-green-600 border-r border-green-500">EQUIP</th>';
-            h1 += '<th class="px-3 py-2 text-center text-xs font-bold uppercase tracking-wider sticky left-24 z-20 bg-green-600 border-r border-green-500">I.D.</th>';
-            h1 += '<th class="px-3 py-2 text-left text-xs font-bold uppercase tracking-wider sticky left-40 z-20 bg-green-600 border-r border-green-500 min-w-[200px]">COLABORADOR</th>';
-            h1 += '<th class="px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">TURNO</th>';
-            h1 += '<th class="px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">HORÁRIO</th>';
-            h1 += '<th class="px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">ESCALA</th>';
-            h1 += '<th class="px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">RESPONSÁVEL</th>';
+            h1 += '<th class="escala-col-fixa escala-col-head escala-col-equip px-3 py-2 text-left text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">EQUIP</th>';
+            h1 += '<th class="escala-col-fixa escala-col-head escala-col-id px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">I.D.</th>';
+            h1 += '<th class="escala-col-fixa escala-col-head escala-col-colaborador px-3 py-2 text-left text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">COLABORADOR</th>';
+            h1 += '<th class="escala-col-fixa escala-col-head escala-col-turno px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">TURNO</th>';
+            h1 += '<th class="escala-col-fixa escala-col-head escala-col-horario px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">HORÁRIO</th>';
+            h1 += '<th class="escala-col-fixa escala-col-head escala-col-escala px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">ESCALA</th>';
+            h1 += '<th class="escala-col-fixa escala-col-head escala-col-responsavel px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">RESPONSÁVEL</th>';
             
             const diasSemana = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
             
@@ -3560,12 +3925,12 @@
                 const diaSem = diasSemana[d.getDay()];
                 const isFimSemana = d.getDay() === 0 || d.getDay() === 6;
                 // Cabeçalho dos dias estilo planilha
-                h1 += `<th class="px-1 py-1 text-xs font-bold text-center border-l border-green-500 min-w-[40px]">
+                h1 += `<th class="escala-col-data px-1 py-1 text-xs font-bold text-center border-l border-green-500">
                     <div class="text-[10px] uppercase">${diaSem}</div>
                     <div class="text-[10px] font-normal">${d.getDate()}-${d.toLocaleString('pt-BR', { month: 'short' }).replace('.','')}</div>
                 </th>`;
             }
-            h1 += '<th class="px-2 py-2 text-center text-xs font-bold uppercase bg-green-600 sticky right-0 z-20">Ações</th>';
+            h1 += '<th class="escala-col-acoes escala-col-head px-2 py-2 text-center text-xs font-bold uppercase bg-green-600">Ações</th>';
             h1 += '</tr>';
             thead.innerHTML = h1;
 
@@ -3634,10 +3999,10 @@
                 });
 
                 let row = `<tr class="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-b border-gray-200 dark:border-gray-700 group">
-                    <td class="px-2 py-1 text-xs text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 sticky left-0 bg-blue-100 dark:bg-blue-900 z-10 font-semibold truncate max-w-[100px]" title="${equipe}">${equipe}</td>
-                    <td class="px-2 py-1 text-xs text-center text-gray-900 dark:text-white border-r border-gray-200 dark:border-gray-700 sticky left-24 bg-white dark:bg-gray-800 z-10 font-mono">${matriculaStr}</td>
-                    <td class="px-2 py-1 text-xs text-gray-900 dark:text-white border-r border-gray-200 dark:border-gray-700 sticky left-40 bg-white dark:bg-gray-800 z-10 truncate max-w-[200px] font-medium" title="${nome}">${nome}</td>
-                    <td class="px-2 py-1 text-xs text-center font-bold text-gray-800 dark:text-gray-200 border-r border-gray-200 dark:border-gray-700">
+                    <td class="escala-col-fixa escala-col-body escala-col-equip px-2 py-1 text-xs text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 bg-blue-100 dark:bg-blue-900 font-semibold truncate" title="${equipe}">${equipe}</td>
+                    <td class="escala-col-fixa escala-col-body escala-col-id px-2 py-1 text-xs text-center text-gray-900 dark:text-white border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-mono">${matriculaStr}</td>
+                    <td class="escala-col-fixa escala-col-body escala-col-colaborador px-2 py-1 text-xs text-gray-900 dark:text-white border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 truncate font-medium" title="${nome}">${nome}</td>
+                    <td class="escala-col-fixa escala-col-body escala-col-turno px-2 py-1 text-xs text-center font-bold text-gray-800 dark:text-gray-200 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                         ${(() => {
                             const currentTurno = (turno || '').trim();
                             const opts = getTurnosDisponiveis();
@@ -3649,9 +4014,9 @@
                             return `<select class="px-1 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 dark:text-white" onchange="alterarTurnoFuncionario('${escala.id}', '${matriculaStr}', this.value)">${html}</select>`;
                         })()}
                     </td>
-                    <td class="px-2 py-1 text-xs text-center text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700">${horario}</td>
-                    <td onclick="alterarPadraoFuncionario('${escala.id}', '${matriculaStr}')" class="px-2 py-1 text-xs text-center text-blue-600 dark:text-blue-400 font-bold border-r border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-blue-50 dark:hover:bg-gray-800 transition-colors" title="Clique para alterar o padrão de escala deste funcionário">${padraoFunc}</td>
-                    <td class="px-2 py-1 text-xs text-center text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 truncate max-w-[100px]" title="${responsavel}">${responsavel}</td>`;
+                    <td class="escala-col-fixa escala-col-body escala-col-horario px-2 py-1 text-xs text-center text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">${horario}</td>
+                    <td onclick="alterarPadraoFuncionario('${escala.id}', '${matriculaStr}')" class="escala-col-fixa escala-col-body escala-col-escala px-2 py-1 text-xs text-center text-blue-600 dark:text-blue-400 font-bold border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 cursor-pointer hover:bg-blue-50 dark:hover:bg-gray-800 transition-colors" title="Clique para alterar o padrão de escala deste funcionário">${padraoFunc}</td>
+                    <td class="escala-col-fixa escala-col-body escala-col-responsavel px-2 py-1 text-xs text-center text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 truncate" title="${responsavel}">${responsavel}</td>`;
                 
                 // Cálculo de folga baseado na última folga informada e padrão individual (6x1, 5x1, 4x2, 12x36...)
                 const cycle = getPadraoArray(padraoFunc);
@@ -3714,16 +4079,17 @@
                     if (isFolga) {
                         const title = isFolgaExtra ? 'Clique para remover folga extra (reajuste)' : 'Clique para redefinir última folga';
                         const fn = isFolgaExtra ? `removerFolgaExtra('${esc}', '${matriculaStr}', '${dat}')` : `definirUltimaFolga('${esc}', '${matriculaStr}', '${dat}')`;
-                        row += `<td class="px-1 py-1 text-center bg-purple-700 text-white font-bold text-xs border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-purple-600 transition-colors" title="${title}" onclick="${fn}">F</td>`;
+                        row += `<td class="escala-col-data px-1 py-1 text-center bg-purple-700 text-white font-bold text-xs border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-purple-600 transition-colors" title="${title}" onclick="${fn}">F</td>`;
                     } else {
-                        row += `<td class="px-1 py-1 text-center bg-white dark:bg-gray-800 text-xs border border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" title="Clique: folga extra (reajuste) ou definir última folga" onclick="abrirModalEscolhaFolga('${esc}', '${matriculaStr}', '${dat}')"></td>`;
+                        row += `<td class="escala-col-data px-1 py-1 text-center bg-white dark:bg-gray-800 text-xs border border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" title="Clique: folga extra (reajuste) ou definir última folga" onclick="abrirModalEscolhaFolga('${esc}', '${matriculaStr}', '${dat}')"></td>`;
                     }
                 }
                 
                 // Botão de remover
-                row += `<td class="px-2 py-1 text-center sticky right-0 bg-white dark:bg-gray-800 z-10 border-l border-gray-200 dark:border-gray-700">
-                    <button onclick="removerFuncionarioEscala('${escala.id}', '${matriculaStr}')" class="text-red-500 hover:text-red-700 p-1" title="Remover da escala">
-                        <i class="fas fa-trash-alt"></i>
+                row += `<td class="escala-col-acoes escala-col-body px-2 py-1 text-center bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
+                    <button onclick="removerFuncionarioEscala('${escala.id}', '${matriculaStr}')" class="inline-flex items-center justify-center gap-1 px-2 py-1 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg text-[11px] font-semibold transition" title="Remover da escala">
+                        <i class="fas fa-user-minus"></i>
+                        <span>Remover</span>
                     </button>
                 </td>`;
                 
@@ -3733,7 +4099,131 @@
             
             console.log('Renderizadas', rows.length, 'linhas');
             tbody.innerHTML = rows.join('');
+            renderGridEscalaVisual();
+            atualizarGerenciadorEscala(escala);
             console.log('=== FIM renderGridEscala ===');
+        }
+
+        function limparGridEscalaVisual() {
+            [
+                'escala-fixa-thead',
+                'escala-fixa-tbody',
+                'escala-datas-thead',
+                'escala-datas-tbody',
+                'escala-acoes-thead',
+                'escala-acoes-tbody'
+            ].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = '';
+            });
+        }
+
+        function escaparHtmlAtributoEscala(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function normalizarClasseVisualEscala(className, secao) {
+            const remover = new Set(['escala-col-fixa', 'escala-col-body', 'escala-col-head', 'sticky', 'left-0', 'left-24', 'left-40', 'right-0', 'z-10', 'z-20']);
+            return Array.from(new Set(
+                String(className || '')
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .filter(cls => !remover.has(cls))
+                    .filter(cls => secao === 'acoes' || cls !== 'escala-col-acoes')
+            )).join(' ');
+        }
+
+        function montarCelulaVisualEscala(cell, secao) {
+            const tag = cell.tagName.toLowerCase();
+            const className = normalizarClasseVisualEscala(cell.className, secao);
+            const title = cell.getAttribute('title');
+            const onclick = cell.getAttribute('onclick');
+
+            return `<${tag}${className ? ` class="${className}"` : ''}${title ? ` title="${escaparHtmlAtributoEscala(title)}"` : ''}${onclick ? ` onclick="${escaparHtmlAtributoEscala(onclick)}"` : ''}>${cell.innerHTML}</${tag}>`;
+        }
+
+        function sincronizarAlturasGridEscalaVisual() {
+            const sincronizarGrupo = (selectors) => {
+                const grupos = selectors.map(selector => Array.from(document.querySelectorAll(selector)));
+                const total = Math.max(...grupos.map(grupo => grupo.length), 0);
+
+                for (let i = 0; i < total; i++) {
+                    const linhas = grupos.map(grupo => grupo[i]).filter(Boolean);
+                    if (!linhas.length) continue;
+
+                    linhas.forEach(linha => {
+                        linha.style.height = '';
+                        Array.from(linha.children).forEach(cell => {
+                            cell.style.height = '';
+                        });
+                    });
+
+                    const altura = Math.ceil(Math.max(...linhas.map(linha => linha.getBoundingClientRect().height), 0));
+                    linhas.forEach(linha => {
+                        linha.style.height = `${altura}px`;
+                        Array.from(linha.children).forEach(cell => {
+                            cell.style.height = `${altura}px`;
+                        });
+                    });
+                }
+            };
+
+            sincronizarGrupo(['#escala-fixa-thead tr', '#escala-datas-thead tr', '#escala-acoes-thead tr']);
+            sincronizarGrupo(['#escala-fixa-tbody tr', '#escala-datas-tbody tr', '#escala-acoes-tbody tr']);
+        }
+
+        window.addEventListener('resize', () => {
+            requestAnimationFrame(sincronizarAlturasGridEscalaVisual);
+        });
+
+        function renderGridEscalaVisual() {
+            const tabela = document.getElementById('escala-tabela');
+            const theadFixa = document.getElementById('escala-fixa-thead');
+            const tbodyFixa = document.getElementById('escala-fixa-tbody');
+            const theadDatas = document.getElementById('escala-datas-thead');
+            const tbodyDatas = document.getElementById('escala-datas-tbody');
+            const theadAcoes = document.getElementById('escala-acoes-thead');
+            const tbodyAcoes = document.getElementById('escala-acoes-tbody');
+
+            if (!tabela || !theadFixa || !tbodyFixa || !theadDatas || !tbodyDatas || !theadAcoes || !tbodyAcoes) {
+                return;
+            }
+
+            const headerRow = tabela.querySelector('thead tr');
+            if (!headerRow) {
+                limparGridEscalaVisual();
+                return;
+            }
+
+            const headerCells = Array.from(headerRow.children);
+            const headerClass = headerRow.className || 'bg-green-600 text-white';
+
+            theadFixa.innerHTML = `<tr class="${headerClass}">${headerCells.slice(0, 7).map(cell => montarCelulaVisualEscala(cell, 'fixa')).join('')}</tr>`;
+            theadDatas.innerHTML = `<tr class="${headerClass}">${headerCells.slice(7, -1).map(cell => montarCelulaVisualEscala(cell, 'datas')).join('')}</tr>`;
+            theadAcoes.innerHTML = `<tr class="${headerClass}">${headerCells.slice(-1).map(cell => montarCelulaVisualEscala(cell, 'acoes')).join('')}</tr>`;
+
+            const rows = Array.from(tabela.querySelectorAll('tbody tr'));
+            const rowsFixos = [];
+            const rowsDatas = [];
+            const rowsAcoes = [];
+
+            rows.forEach(row => {
+                const cells = Array.from(row.children).filter(cell => cell.tagName === 'TD');
+                const rowClass = row.className || 'border-b border-gray-200 dark:border-gray-700';
+                rowsFixos.push(`<tr class="${rowClass} escala-linha-dados">${cells.slice(0, 7).map(cell => montarCelulaVisualEscala(cell, 'fixa')).join('')}</tr>`);
+                rowsDatas.push(`<tr class="${rowClass} escala-linha-dados">${cells.slice(7, -1).map(cell => montarCelulaVisualEscala(cell, 'datas')).join('')}</tr>`);
+                rowsAcoes.push(`<tr class="${rowClass} escala-linha-dados">${cells.slice(-1).map(cell => montarCelulaVisualEscala(cell, 'acoes')).join('')}</tr>`);
+            });
+
+            tbodyFixa.innerHTML = rowsFixos.join('');
+            tbodyDatas.innerHTML = rowsDatas.join('');
+            tbodyAcoes.innerHTML = rowsAcoes.join('');
+
+            requestAnimationFrame(() => {
+                sincronizarAlturasGridEscalaVisual();
+            });
         }
 
         function alterarPadraoFuncionario(escalaId, matricula) {
@@ -4586,10 +5076,10 @@
                                         vertical: "center" 
                                     },
                                     border: {
-                                        top: { style: "thin", color: cinzaMedio },
-                                        bottom: { style: "thin", color: cinhaMedio },
-                                        left: { style: "thin", color: cinhaMedio },
-                                        right: { style: "thin", color: cinhaMedio }
+                                top: { style: "thin", color: cinzaMedio },
+                                bottom: { style: "thin", color: cinzaMedio },
+                                left: { style: "thin", color: cinzaMedio },
+                                right: { style: "thin", color: cinzaMedio }
                                     }
                                 };
                             }
@@ -4623,7 +5113,7 @@
             
             // Popula o select excluindo quem já está na escala (usa cache quando Supabase para evitar Promise)
             const escalaId = select.value;
-            const escalas = sb ? escalasCache : carregarEscalas();
+            const escalas = getEscalasDisponiveisEscala();
             const escala = Array.isArray(escalas) ? escalas.find(e => e.id === escalaId) : null;
             if (!escala) { showMessage('Escala não encontrada.', 'warning'); return; }
             const jaNaEscala = new Set((escala.funcionarios || []).map(f => typeof f === 'object' ? String(f.matricula) : String(f)));
@@ -4750,59 +5240,40 @@
         }
 
         async function removerFuncionarioEscala(escalaId, matricula) {
-            console.log('=== INÍCIO removerFuncionarioEscala ===');
-            console.log('Parâmetros:', { escalaId, matricula });
-            
-            if (!confirm('Remover funcionário desta escala?')) {
-                console.log('Usuário cancelou a remoção');
-                return;
-            }
-            
+            const funcionario = obterFuncionarioPorMatricula(matricula);
+            const nomeConfirmacao = funcionario ? `${funcionario.nome} (${matricula})` : `matrícula ${matricula}`;
+
+            if (!confirm(`Remover ${nomeConfirmacao} desta escala?`)) return;
+
             if (sb) {
-                console.log('Usando banco de dados (Supabase)');
                 const sucesso = await removerFuncionarioEscalaDB(escalaId, matricula);
-                console.log('Resultado da remoção no banco:', sucesso);
-                
+
                 if (sucesso) {
-                    console.log('Recarregando escalas...');
                     await carregarEscalas();
                     const escala = escalasCache.find(e => e.id === escalaId);
-                    console.log('Escala recarregada:', escala);
                     renderGridEscala(escala);
                     showMessage('Funcionário removido da escala.', 'success');
                 } else {
                     showMessage('Erro ao remover funcionário do banco.', 'error');
                 }
             } else {
-                console.log('Usando localStorage (modo offline)');
                 const escalas = carregarEscalasLocal();
-                console.log('Escalas do localStorage:', escalas);
-                
                 const escala = escalas.find(e => e.id === escalaId);
-                console.log('Escala encontrada:', escala);
-                
+
                 if (escala) {
-                    console.log('Funcionários antes da remoção:', escala.funcionarios);
-                    escala.funcionarios = escala.funcionarios.filter(f => {
+                    const funcionariosEscala = Array.isArray(escala.funcionarios) ? escala.funcionarios : [];
+                    escala.funcionarios = funcionariosEscala.filter(f => {
                         const m = typeof f === 'object' ? f.matricula : f;
-                        const resultado = String(m) !== String(matricula);
-                        console.log(`Verificando funcionário ${m} vs ${matricula}: ${resultado}`);
-                        return resultado;
+                        return String(m) !== String(matricula);
                     });
-                    console.log('Funcionários após a remoção:', escala.funcionarios);
-                    
-                    console.log('Salvando no localStorage...');
+
                     salvarEscalasLocal(escalas);
-                    
-                    console.log('Renderizando escala...');
                     renderGridEscala(escala);
                     showMessage('Funcionário removido da escala.', 'success');
                 } else {
-                    console.error('Escala não encontrada!');
+                    showMessage('Escala não encontrada.', 'warning');
                 }
             }
-            
-            console.log('=== FIM removerFuncionarioEscala ===');
         }
 
         async function definirUltimaFolga(escalaId, matricula, dataISO) {
@@ -5286,6 +5757,7 @@
                         renderSelectEscalas();
                         document.getElementById('escala-thead').innerHTML = '';
                         document.getElementById('escala-tbody').innerHTML = '';
+                        limparGridEscalaVisual();
                         document.getElementById('escala-titulo').textContent = 'Nenhuma escala selecionada';
                         document.getElementById('escala-subtitulo').textContent = '';
                         showMessage('Escala excluída com sucesso.', 'success');
@@ -5300,6 +5772,7 @@
             renderSelectEscalas();
             document.getElementById('escala-thead').innerHTML = '';
             document.getElementById('escala-tbody').innerHTML = '';
+            limparGridEscalaVisual();
             document.getElementById('escala-titulo').textContent = 'Nenhuma escala selecionada';
             document.getElementById('escala-subtitulo').textContent = '';
             
@@ -5849,6 +6322,7 @@
             renderSelectEscalas();
             document.getElementById('escala-thead').innerHTML = '';
             document.getElementById('escala-tbody').innerHTML = '';
+            limparGridEscalaVisual();
             document.getElementById('escala-titulo').textContent = 'Nenhuma escala selecionada';
             document.getElementById('escala-subtitulo').textContent = '';
             
@@ -5970,6 +6444,27 @@
                 const esc = escalas.find(x => x.id === id);
                 renderGridEscala(esc);
             });
+            const escalaAddBusca = document.getElementById('escala-add-busca');
+            const escalaRemoveBusca = document.getElementById('escala-remover-busca');
+            const escalaAddUltimaFolga = document.getElementById('escala-add-ultima-folga');
+            if (escalaAddBusca) {
+                escalaAddBusca.addEventListener('input', renderGerenciadorEscalaAtual);
+                escalaAddBusca.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    const primeiroBotao = document.querySelector('#escala-add-resultados button');
+                    if (primeiroBotao) primeiroBotao.click();
+                });
+            }
+            if (escalaRemoveBusca) escalaRemoveBusca.addEventListener('input', renderGerenciadorEscalaAtual);
+            if (escalaAddUltimaFolga) {
+                escalaAddUltimaFolga.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    const primeiroBotao = document.querySelector('#escala-add-resultados button');
+                    if (primeiroBotao) primeiroBotao.click();
+                });
+            }
 
             // Enter para consultar faltas
             document.getElementById('consulta-matricula').addEventListener('keypress', function(e) {
