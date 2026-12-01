@@ -7,8 +7,11 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
-    <!-- Supabase JS (UMD) -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
+    <!-- Firebase JS (Compat UMD) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <!-- SheetJS para exportar escala em Excel (.xlsx) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1842,13 +1845,85 @@
     <div id="message-container" class="fixed top-4 right-4 z-50"></div>
 
     <script>
-        // ===== CONFIGURAÇÃO DO SUPABASE =====
-        const SUPABASE_URL = 'https://rnuuvxhbbhoasxiemqiq.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJudXV2eGhiYmhvYXN4aWVtcWlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM1MDM2MTgsImV4cCI6MjA3OTA3OTYxOH0.Upj3Zx7vtEjLjAOaz4mqpgsODX2crJ4Wc576Awkrgqo';
+        // ===== CONFIGURAÇÃO DO FIREBASE =====
+        const firebaseConfig = {
+            apiKey: "AIzaSyDa6GRQ256ORZWpvcUnlVJ4AhKN9BFQ7M8",
+            authDomain: "faltas-89ad7.firebaseapp.com",
+            databaseURL: "https://faltas-89ad7-default-rtdb.firebaseio.com",
+            projectId: "faltas-89ad7",
+            storageBucket: "faltas-89ad7.firebasestorage.app",
+            messagingSenderId: "199166785043",
+            appId: "1:199166785043:web:b89ac0c99323a51728b1e6",
+            measurementId: "G-LPR4KRKH7V"
+        };
 
-        // Inicialização segura: se o UMD do Supabase não carregar, opera offline
-        const sb = (typeof supabase !== 'undefined' && supabase) ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+        // Inicialização segura: se o SDK do Firebase não carregar, opera offline
+        let fbApp = null;
+        let fbAuth = null;
+        let fbDb = null;
+        let fbAnalytics = null;
+        if (typeof firebase !== 'undefined' && firebase) {
+            try {
+                fbApp = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+                fbAuth = fbApp.auth();
+                fbDb = fbApp.database();
+                if (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:') && typeof firebase.analytics === 'function') {
+                    try { fbAnalytics = firebase.analytics(fbApp); } catch (_) {}
+                }
+            } catch (err) {
+                console.error('Erro ao inicializar Firebase:', err);
+            }
+        }
+        const sb = (fbApp && fbDb) ? fbDb : null;
         let session = null;
+
+        function buildSessionFromFirebaseUser(user) {
+            if (!user) return null;
+            return { user: { id: user.uid, email: user.email || '' } };
+        }
+
+        function emailToKey(email) {
+            const clean = String(email || '').trim().toLowerCase();
+            return btoa(unescape(encodeURIComponent(clean)))
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/, '');
+        }
+
+        function sanitizeFirebasePayload(obj) {
+            if (Array.isArray(obj)) {
+                return obj.map(item => (item === undefined ? null : sanitizeFirebasePayload(item)));
+            }
+            if (obj && typeof obj === 'object') {
+                const out = {};
+                Object.keys(obj).forEach(k => {
+                    const v = obj[k];
+                    if (v !== undefined) {
+                        out[k] = sanitizeFirebasePayload(v);
+                    }
+                });
+                return out;
+            }
+            return obj === undefined ? null : obj;
+        }
+
+        function snapshotToEntries(snapshot) {
+            const val = snapshot && typeof snapshot.val === 'function' ? snapshot.val() : null;
+            if (!val) return [];
+            if (Array.isArray(val)) {
+                return val
+                    .map((item, idx) => (item ? { key: String(idx), value: item } : null))
+                    .filter(Boolean);
+            }
+            return Object.entries(val)
+                .filter(([, item]) => item !== null && item !== undefined)
+                .map(([key, value]) => ({ key, value }));
+        }
+
+        function isPermissionDeniedError(error) {
+            const msg = String(error && (error.code || error.message || error) || '').toLowerCase();
+            return msg.includes('permission_denied') || msg.includes('permission denied');
+        }
 
         // FLAGS DE CARREGAMENTO (para evitar recarregar desnecessariamente do DB)
         let funcionariosLoadedFromDB = false;
@@ -2420,43 +2495,79 @@
             {"empresa": 25, "cadastro": 624419, "nome": "ZELMA MARIA DA SILVA", "cargo": "TRATORISTA DE TRANSBORDO", "descricaoLocal": "TRATOR TRANSBORDO - CAMBUI", "admissao": "09/05/2025"}
              ];
 
-        // ===== INICIALIZAÇÃO DO SUPABASE =====
-        async function initSupabase() {
+        // ===== INICIALIZAÇÃO DO FIREBASE =====
+        async function initFirebase() {
             try {
-                if (!sb) {
-                    if (!notificouFalhaConexao) { showMessage('Conexão com o banco indisponível. Operando em modo offline.', 'info'); notificouFalhaConexao = true; }
+                if (!fbDb || !fbAuth) {
+                    if (!notificouFalhaConexao) { showMessage('Conexão com o Firebase indisponível. Operando em modo offline.', 'info'); notificouFalhaConexao = true; }
                     await carregarFuncionariosLocais();
                     faltas = JSON.parse(localStorage.getItem('faltas') || '[]');
                     historico = JSON.parse(localStorage.getItem('historico') || '[]');
                     return;
                 }
 
-                const { data: { session: currentSession }, error: sessionError } = await sb.auth.getSession();
-                if (sessionError) {
-                    console.error('Erro ao verificar sessão:', sessionError);
-                    if (!notificouFalhaConexao) { showMessage('Sessão não autenticada. Exibindo dados se política permitir.', 'info'); notificouFalhaConexao = true; }
-                }
+                const initialUser = await new Promise((resolve) => {
+                    let settled = false;
+                    const unsubscribe = fbAuth.onAuthStateChanged(
+                        (user) => {
+                            if (!settled) {
+                                settled = true;
+                                unsubscribe();
+                                resolve(user || null);
+                            }
+                        },
+                        () => {
+                            if (!settled) {
+                                settled = true;
+                                resolve(null);
+                            }
+                        }
+                    );
+                    setTimeout(() => {
+                        if (!settled) {
+                            settled = true;
+                            resolve(fbAuth.currentUser || null);
+                        }
+                    }, 4000);
+                });
 
-                session = currentSession;
+                session = buildSessionFromFirebaseUser(initialUser);
                 updateAuthUI();
                 await carregarUsuariosDB();
-                await syncHorariosTurnosFromDB();
 
+                const emailInit = session && session.user ? session.user.email : null;
+                if (emailInit && !isAuthorizedEmail(emailInit)) {
+                    showMessage('Acesso pendente de autorização', 'warning');
+                    try { await fbAuth.signOut(); } catch (_) {}
+                    session = null;
+                    updateAuthUI();
+                } else if (emailInit) {
+                    await marcarUsuarioOnline();
+                    if (!window.presencaTimer) window.presencaTimer = setInterval(marcarUsuarioOnline, 30000);
+                }
+
+                await syncHorariosTurnosFromDB();
                 await carregarFuncionariosDB();
                 await Promise.allSettled([
                     carregarFaltasDB(),
-                    carregarHistoricoDB()
+                    carregarHistoricoDB(),
+                    carregarEscalas()
                 ]);
 
-                sb.auth.onAuthStateChange(async (event, newSession) => {
-                    session = newSession;
+                let ignorarPrimeiroEventoAuth = true;
+                fbAuth.onAuthStateChanged(async (user) => {
+                    if (ignorarPrimeiroEventoAuth) {
+                        ignorarPrimeiroEventoAuth = false;
+                        return;
+                    }
+                    session = buildSessionFromFirebaseUser(user);
                     updateAuthUI();
                     await carregarUsuariosDB();
                     applyVisibilityPermissions();
-                    const emailNow = newSession && newSession.user ? newSession.user.email : null;
+                    const emailNow = session && session.user ? session.user.email : null;
                     if (emailNow && !isAuthorizedEmail(emailNow)) {
                         showMessage('Acesso pendente de autorização', 'warning');
-                        try { await sb.auth.signOut(); } catch {}
+                        try { await fbAuth.signOut(); } catch (_) {}
                         return;
                     }
                     if (emailNow) {
@@ -2469,20 +2580,22 @@
                     await carregarFuncionariosDB();
                     await Promise.allSettled([
                         carregarFaltasDB(),
-                        carregarHistoricoDB()
+                        carregarHistoricoDB(),
+                        carregarEscalas()
                     ]);
                     const currentTab = document.querySelector('.tab-button.active')?.id.replace('tab-', '');
                     if (currentTab) showTab(currentTab);
                 });
 
             } catch (error) {
-                console.error('Erro na inicialização do Supabase:', error);
+                console.error('Erro na inicialização do Firebase:', error);
                 if (!notificouFalhaConexao) { showMessage('Conexão com o banco indisponível. Operando em modo offline.', 'info'); notificouFalhaConexao = true; }
                 await carregarFuncionariosLocais();
                 faltas = JSON.parse(localStorage.getItem('faltas') || '[]');
                 historico = JSON.parse(localStorage.getItem('historico') || '[]');
             }
         }
+        const initSupabase = initFirebase;
 
         // ===== FUNÇÕES DE AUTENTICAÇÃO =====
         function updateAuthUI() {
@@ -2524,23 +2637,23 @@
         }
 
         // Event listeners para autenticação
-        document.getElementById('btn-login').addEventListener('click', () => { if (!sb) { showMessage('Modo offline: autenticação indisponível', 'warning'); return; } abrirModalAuth(); });
+        document.getElementById('btn-login').addEventListener('click', () => { if (!fbAuth) { showMessage('Modo offline: autenticação indisponível', 'warning'); return; } abrirModalAuth(); });
         document.getElementById('btn-logout').addEventListener('click', async () => {
-            if (!sb) { showMessage('Modo offline: autenticação indisponível', 'warning'); return; }
-            const { error } = await sb.auth.signOut();
-            if (error) {
-                showMessage('Erro ao sair: ' + error.message, 'error');
-            } else {
-                showMessage('Logout realizado com sucesso', 'success');
+            if (!fbAuth) { showMessage('Modo offline: autenticação indisponível', 'warning'); return; }
+            try {
                 await marcarUsuarioOffline();
+                await fbAuth.signOut();
+                showMessage('Logout realizado com sucesso', 'success');
+            } catch (error) {
+                showMessage('Erro ao sair: ' + (error && error.message ? error.message : String(error)), 'error');
             }
         });
 
         document.getElementById('auth-cancel').addEventListener('click', fecharModalAuth);
         
         document.getElementById('auth-signup').addEventListener('click', async () => {
-            if (!sb) { showMessage('Modo offline: autenticação indisponível', 'warning'); return; }
-            const email = document.getElementById('auth-email').value;
+            if (!fbAuth) { showMessage('Modo offline: autenticação indisponível', 'warning'); return; }
+            const email = document.getElementById('auth-email').value.trim();
             const password = document.getElementById('auth-password').value;
             
             if (!email || !password) {
@@ -2548,26 +2661,33 @@
                 return;
             }
 
-            const { data, error } = await sb.auth.signUp({
-                email,
-                password
-            });
-
-            if (error) {
-                showMessage('Erro ao criar conta: ' + error.message, 'error');
-            } else {
-                showMessage('Conta criada com sucesso! Verifique seu email.', 'success');
+            try {
+                const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+                session = buildSessionFromFirebaseUser(cred && cred.user);
                 let u = usuarios.find(x => (x.email || '').toLowerCase() === email.toLowerCase());
-                if (!u) { u = { email, authorized: false, online: false, lastSeen: null }; usuarios.push(u); syncUsuariosLocal(); await salvarUsuarioDB(u); }
+                if (!u) {
+                    u = { email, authorized: isAuthorizedEmail(email), online: false, lastSeen: null };
+                    usuarios.push(u);
+                    syncUsuariosLocal();
+                    await salvarUsuarioDB(u);
+                }
+                if (!isAuthorizedEmail(email)) {
+                    showMessage('Conta criada! Aguarde autorização do administrador.', 'success');
+                    await fbAuth.signOut();
+                } else {
+                    showMessage('Conta criada com sucesso!', 'success');
+                }
                 fecharModalAuth();
+            } catch (error) {
+                showMessage('Erro ao criar conta: ' + (error && error.message ? error.message : String(error)), 'error');
             }
         });
 
         document.getElementById('form-auth').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!sb) { showMessage('Modo offline: autenticação indisponível', 'warning'); return; }
+            if (!fbAuth) { showMessage('Modo offline: autenticação indisponível', 'warning'); return; }
             
-            const email = document.getElementById('auth-email').value;
+            const email = document.getElementById('auth-email').value.trim();
             const password = document.getElementById('auth-password').value;
             
             if (!email || !password) {
@@ -2575,69 +2695,95 @@
                 return;
             }
 
-            const { data, error } = await sb.auth.signInWithPassword({
-                email,
-                password
-            });
-
-            if (error) {
-                showMessage('Erro ao entrar: ' + error.message, 'error');
-            } else {
-                showMessage('Login realizado com sucesso!', 'success');
-                if (data && data.session) { session = data.session; updateAuthUI(); }
+            try {
+                const cred = await fbAuth.signInWithEmailAndPassword(email, password);
+                session = buildSessionFromFirebaseUser(cred && cred.user);
+                updateAuthUI();
                 await carregarUsuariosDB();
                 applyVisibilityPermissions();
                 const ok = isAuthorizedEmail(email);
                 if (!ok) {
                     showMessage('Acesso pendente de autorização', 'warning');
-                    await sb.auth.signOut();
+                    await fbAuth.signOut();
                     return;
                 }
+                showMessage('Login realizado com sucesso!', 'success');
                 await marcarUsuarioOnline();
                 if (!window.presencaTimer) window.presencaTimer = setInterval(marcarUsuarioOnline, 30000);
                 fecharModalAuth();
+            } catch (error) {
+                showMessage('Erro ao entrar: ' + (error && error.message ? error.message : String(error)), 'error');
             }
         });
 
-        // ===== FUNÇÕES DO BANCO DE DADOS =====
+        // ===== FUNÇÕES DO BANCO DE DADOS (FIREBASE REALTIME DATABASE) =====
         async function carregarFuncionariosDB() {
             try {
-                if (!sb) throw new Error('Supabase indisponível');
-                const { data, error } = await sb
-                    .from('funcionarios')
-                    .select('empresa,cadastro,nome,cargo,descricaolocal,frente,turno,lider,admissao,cnh_numero,cnh_expedicao,cnh_vencimento,cnh_foto_url')
-                    .order('cadastro')
-                    .limit(1000);
+                if (!fbDb) throw new Error('Firebase indisponível');
+                const snap = await fbDb.ref('funcionarios').once('value');
+                const entries = snapshotToEntries(snap);
 
-                if (error) throw error;
+                if (entries.length === 0) {
+                    await carregarFuncionariosLocais();
+                    if (session) {
+                        try {
+                            const seedMap = {};
+                            funcionarios.forEach(f => {
+                                seedMap[String(f.cadastro)] = sanitizeFirebasePayload({
+                                    empresa: f.empresa,
+                                    cadastro: f.cadastro,
+                                    nome: f.nome,
+                                    cargo: f.cargo,
+                                    descricaolocal: f.descricaoLocal || '',
+                                    frente: f.frente || '',
+                                    turno: f.turno || '',
+                                    lider: f.lider || '',
+                                    admissao: f.admissao || ''
+                                });
+                            });
+                            await fbDb.ref('funcionarios').set(seedMap);
+                            funcionariosLoadedFromDB = true;
+                            showMessage('Base inicial de funcionários sincronizada no Firebase', 'success');
+                        } catch (seedErr) {
+                            console.warn('Não foi possível semear funcionários iniciais no Firebase:', seedErr);
+                        }
+                    }
+                    verificarCNHVencidas();
+                    atualizarDashboard();
+                    return;
+                }
 
-                if (data) {
-                    funcionarios = data.map(row => ({
+                funcionarios = entries
+                    .map(({ key, value: row }) => ({
                         empresa: row.empresa,
-                        cadastro: row.cadastro,
-                        nome: row.nome,
-                        cargo: row.cargo,
-                        descricaoLocal: row.descricaolocal,
+                        cadastro: row.cadastro ?? key,
+                        nome: row.nome || '',
+                        cargo: row.cargo || '',
+                        descricaoLocal: row.descricaolocal ?? row.descricaoLocal ?? '',
                         frente: row.frente || '',
                         turno: row.turno || '',
                         lider: row.lider || '',
-                        admissao: row.admissao,
-                        cnhNumero: row.cnh_numero || '',
-                        cnhExpedicao: row.cnh_expedicao || null,
-                        cnhVencimento: row.cnh_vencimento || null,
-                        cnhFotoUrl: row.cnh_foto_url || null
-                    }));
-                    
-                    safeLocalStorageSetItem('funcionarios', JSON.stringify(funcionarios));
-                    funcionariosLoadedFromDB = true;
-                    carregarFuncionarios();
-                    showMessage('Funcionários atualizados do banco', 'success');
-                    verificarCNHVencidas(); // Verifica alertas de CNH
-                    atualizarDashboard();
-                }
+                        admissao: normalizarAdmissao(row.admissao || ''),
+                        cnhNumero: row.cnh_numero ?? row.cnhNumero ?? '',
+                        cnhExpedicao: row.cnh_expedicao ?? row.cnhExpedicao ?? null,
+                        cnhVencimento: row.cnh_vencimento ?? row.cnhVencimento ?? null,
+                        cnhFotoUrl: row.cnh_foto_url ?? row.cnhFotoUrl ?? null
+                    }))
+                    .sort((a, b) => Number(a.cadastro || 0) - Number(b.cadastro || 0));
+
+                safeLocalStorageSetItem('funcionarios', JSON.stringify(funcionarios));
+                funcionariosLoadedFromDB = true;
+                carregarFuncionarios();
+                showMessage('Funcionários atualizados do banco', 'success');
+                verificarCNHVencidas();
+                atualizarDashboard();
             } catch (error) {
                 console.error('Erro ao carregar funcionários:', error);
-                showMessage('Usando base local de funcionários (offline)', 'info');
+                if (isPermissionDeniedError(error) && !session) {
+                    showMessage('Faça login para carregar do Firebase (usando base local)', 'info');
+                } else {
+                    showMessage('Usando base local de funcionários (offline)', 'info');
+                }
                 await carregarFuncionariosLocais();
                 atualizarDashboard();
             }
@@ -2657,68 +2803,65 @@
 
         async function carregarFaltasDB() {
             try {
-                const { data, error } = await sb
-                    .from('faltas')
-                    .select('id,matricula,nome_funcionario,data,motivo,observacoes,registrado_em,modificado_em,dias_atestado,user_id,arquivo_atestado_url')
-                    .order('data', { ascending: false })
-                    .limit(1000);
+                if (!fbDb) throw new Error('Firebase indisponível');
+                const snap = await fbDb.ref('faltas').once('value');
+                const entries = snapshotToEntries(snap);
 
-                if (error) throw error;
-
-                if (data) {
-                    faltas = data.map(row => ({
-                        id: row.id.toString(),
-                        matricula: row.matricula?.toString() || '',
-                        nomeFuncionario: row.nome_funcionario || '',
-                        data: row.data,
-                        motivo: row.motivo,
+                faltas = entries
+                    .map(({ key, value: row }) => ({
+                        id: String(row.id || key),
+                        matricula: row.matricula != null ? String(row.matricula) : '',
+                        nomeFuncionario: row.nome_funcionario ?? row.nomeFuncionario ?? '',
+                        data: row.data || '',
+                        motivo: row.motivo || '',
                         observacoes: row.observacoes || '',
-                        registradoEm: row.registrado_em,
-                        modificadoEm: row.modificado_em || null,
-                        diasAtestado: row.dias_atestado || null,
-                        arquivoAtestadoUrl: row.arquivo_atestado_url || null,
-                        userId: row.user_id
-                    }));
-                    
-                    try { safeLocalStorageSetItem('faltas', JSON.stringify(faltas)); } catch (e) { console.warn('Falha ao salvar faltas no localStorage:', e); }
-                    faltasLoadedFromDB = true;
-                    showMessage('Faltas atualizadas do banco', 'success');
-                }
+                        registradoEm: row.registrado_em ?? row.registradoEm ?? '',
+                        modificadoEm: row.modificado_em ?? row.modificadoEm ?? null,
+                        diasAtestado: row.dias_atestado ?? row.diasAtestado ?? null,
+                        arquivoAtestadoUrl: row.arquivo_atestado_url ?? row.arquivoAtestadoUrl ?? null,
+                        userId: row.user_id ?? row.userId ?? null
+                    }))
+                    .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+
+                try { safeLocalStorageSetItem('faltas', JSON.stringify(faltas)); } catch (e) { console.warn('Falha ao salvar faltas no localStorage:', e); }
+                faltasLoadedFromDB = true;
+                showMessage('Faltas atualizadas do banco', 'success');
             } catch (error) {
                 console.error('Erro ao carregar faltas:', error);
-                showMessage('Usando dados locais de faltas (offline)', 'info');
+                if (!isPermissionDeniedError(error) || session) {
+                    showMessage('Usando dados locais de faltas (offline)', 'info');
+                }
                 faltas = JSON.parse(localStorage.getItem('faltas') || '[]');
             }
         }
 
         async function carregarHistoricoDB() {
             try {
-                const { data, error } = await sb
-                    .from('historico')
-                    .select('id,tipo,descricao,data_hora,usuario,detalhes,user_id')
-                    .order('data_hora', { ascending: false })
-                    .limit(1000);
+                if (!fbDb) throw new Error('Firebase indisponível');
+                const snap = await fbDb.ref('historico').once('value');
+                const entries = snapshotToEntries(snap);
 
-                if (error) throw error;
-
-                if (data) {
-                    historico = data.map(row => ({
-                        id: row.id.toString(),
-                        tipo: row.tipo,
-                        descricao: row.descricao,
-                        dataHora: row.data_hora,
-                        usuario: row.usuario,
+                historico = entries
+                    .map(({ key, value: row }) => ({
+                        id: String(row.id || key),
+                        tipo: row.tipo || '',
+                        descricao: row.descricao || '',
+                        dataHora: row.data_hora ?? row.dataHora ?? '',
+                        usuario: row.usuario || 'Sistema',
                         detalhes: row.detalhes || '',
-                        userId: row.user_id // Mantém para referência
-                    }));
-                    
-                    localStorage.setItem('historico', JSON.stringify(historico));
-                    historicoLoadedFromDB = true;
-                    atualizarDashboard();
-                }
+                        userId: row.user_id ?? row.userId ?? ''
+                    }))
+                    .sort((a, b) => String(b.dataHora || '').localeCompare(String(a.dataHora || '')))
+                    .slice(0, 1000);
+
+                safeLocalStorageSetItem('historico', JSON.stringify(historico));
+                historicoLoadedFromDB = true;
+                atualizarDashboard();
             } catch (error) {
                 console.error('Erro ao carregar histórico:', error);
-                showMessage('Usando dados locais de histórico (offline)', 'info');
+                if (!isPermissionDeniedError(error) || session) {
+                    showMessage('Usando dados locais de histórico (offline)', 'info');
+                }
                 historico = JSON.parse(localStorage.getItem('historico') || '[]');
                 atualizarDashboard();
             }
@@ -2726,140 +2869,105 @@
 
         async function salvarFuncionarioDB(funcionario) {
             try {
-                if (!sb || !session) return true;
-                const { data, error } = await sb
-                    .from('funcionarios')
-                    .upsert({
-                        empresa: funcionario.empresa,
-                        cadastro: funcionario.cadastro,
-                        nome: funcionario.nome,
-                        cargo: funcionario.cargo,
-                        descricaolocal: funcionario.descricaoLocal,
-                        frente: funcionario.frente,
-                        turno: funcionario.turno,
-                        lider: funcionario.lider,
-                        admissao: funcionario.admissao,
-                        cnh_numero: funcionario.cnhNumero || null,
-                        cnh_expedicao: funcionario.cnhExpedicao || null,
-                        cnh_vencimento: funcionario.cnhVencimento || null,
-                        cnh_foto_url: funcionario.cnhFotoUrl || null
-                    }, { onConflict: 'cadastro' })
-                    .select();
-
-                if (error) throw error;
+                if (!fbDb || !session) return true;
+                const key = String(funcionario.cadastro);
+                const payload = sanitizeFirebasePayload({
+                    empresa: funcionario.empresa,
+                    cadastro: funcionario.cadastro,
+                    nome: funcionario.nome,
+                    cargo: funcionario.cargo,
+                    descricaolocal: funcionario.descricaoLocal,
+                    frente: funcionario.frente || '',
+                    turno: funcionario.turno || '',
+                    lider: funcionario.lider || '',
+                    admissao: funcionario.admissao,
+                    cnh_numero: funcionario.cnhNumero || null,
+                    cnh_expedicao: funcionario.cnhExpedicao || null,
+                    cnh_vencimento: funcionario.cnhVencimento || null,
+                    cnh_foto_url: funcionario.cnhFotoUrl || null
+                });
+                await fbDb.ref('funcionarios/' + key).set(payload);
                 return true;
             } catch (error) {
                 console.error('Erro ao salvar funcionário:', error);
-                showMessage('Erro ao salvar no banco: ' + error.message, 'error');
+                showMessage('Erro ao salvar no banco: ' + (error && error.message ? error.message : String(error)), 'error');
                 return false;
             }
         }
 
         async function excluirFuncionarioDB(cadastro) {
             try {
-                if (!sb || !session) return true;
-                const { error } = await sb
-                    .from('funcionarios')
-                    .delete()
-                    .eq('cadastro', cadastro);
-
-                if (error) throw error;
+                if (!fbDb || !session) return true;
+                await fbDb.ref('funcionarios/' + String(cadastro)).remove();
                 return true;
             } catch (error) {
                 console.error('Erro ao excluir funcionário:', error);
-                showMessage('Erro ao excluir do banco: ' + error.message, 'error');
+                showMessage('Erro ao excluir do banco: ' + (error && error.message ? error.message : String(error)), 'error');
                 return false;
             }
         }
 
         async function salvarFaltaDB(falta) {
             try {
-                if (!sb || !session) return true;
-                let data, error;
-                try {
-                    ({ data, error } = await sb
-                        .from('faltas')
-                        .upsert({
-                            id: falta.id && !isNaN(parseInt(falta.id)) ? parseInt(falta.id) : undefined,
-                            matricula: parseInt(falta.matricula),
-                            nome_funcionario: falta.nomeFuncionario,
-                            data: falta.data,
-                            motivo: falta.motivo,
-                            observacoes: falta.observacoes,
-                            registrado_em: falta.registradoEm,
-                            modificado_em: new Date().toISOString(),
-                            user_id: session ? session.user.id : 'sistema',
-                            dias_atestado: falta.diasAtestado,
-                            arquivo_atestado_url: falta.arquivoAtestadoUrl || null
-                        }, { onConflict: 'id' })
-                        .select());
-                } catch (e1) {
-                    ({ data, error } = await sb
-                        .from('faltas')
-                        .upsert({
-                            id: falta.id && !isNaN(parseInt(falta.id)) ? parseInt(falta.id) : undefined,
-                            matricula: parseInt(falta.matricula),
-                            nome_funcionario: falta.nomeFuncionario,
-                            data: falta.data,
-                            motivo: falta.motivo,
-                            observacoes: falta.observacoes,
-                            registrado_em: falta.registradoEm,
-                            modificado_em: new Date().toISOString(),
-                            user_id: session ? session.user.id : 'sistema',
-                            dias_atestado: falta.diasAtestado
-                        }, { onConflict: 'id' })
-                        .select());
+                if (!fbDb || !session) return true;
+                let idStr = falta.id ? String(falta.id) : '';
+                if (!idStr) {
+                    const ref = fbDb.ref('faltas').push();
+                    idStr = ref.key;
+                    falta.id = idStr;
                 }
-
-                if (error) throw error;
-                
-                if (data && data[0]) {
-                    falta.id = data[0].id.toString();
-                }
+                const payload = sanitizeFirebasePayload({
+                    id: idStr,
+                    matricula: parseInt(falta.matricula, 10) || String(falta.matricula),
+                    nome_funcionario: falta.nomeFuncionario,
+                    data: falta.data,
+                    motivo: falta.motivo,
+                    observacoes: falta.observacoes || '',
+                    registrado_em: falta.registradoEm || new Date().toISOString(),
+                    modificado_em: new Date().toISOString(),
+                    user_id: session ? session.user.id : 'sistema',
+                    dias_atestado: falta.diasAtestado || null,
+                    arquivo_atestado_url: falta.arquivoAtestadoUrl || null
+                });
+                await fbDb.ref('faltas/' + idStr).set(payload);
                 return true;
             } catch (error) {
                 console.error('Erro ao salvar falta:', error);
-                showMessage('Erro ao salvar no banco: ' + error.message, 'error');
+                showMessage('Erro ao salvar no banco: ' + (error && error.message ? error.message : String(error)), 'error');
                 return false;
             }
         }
 
         async function excluirFaltaDB(faltaId) {
             try {
-                if (!sb || !session || !canDelete()) { showMessage('Sem permissão para excluir no banco.', 'error'); return false; }
-                const { error } = await sb
-                    .from('faltas')
-                    .delete()
-                    .eq('id', parseInt(faltaId));
-
-                if (error) throw error;
+                if (!fbDb || !session || !canDelete()) { showMessage('Sem permissão para excluir no banco.', 'error'); return false; }
+                await fbDb.ref('faltas/' + String(faltaId)).remove();
                 return true;
             } catch (error) {
                 console.error('Erro ao excluir falta:', error);
-                showMessage('Erro ao excluir do banco: ' + error.message, 'error');
+                showMessage('Erro ao excluir do banco: ' + (error && error.message ? error.message : String(error)), 'error');
                 return false;
             }
         }
 
         async function salvarHistoricoDB(registro) {
             try {
-                const { data, error } = await sb
-                    .from('historico')
-                    .insert({
-                        tipo: registro.tipo,
-                        descricao: registro.descricao,
-                        data_hora: new Date().toISOString(),
-                        usuario: session ? session.user.email : 'Sistema',
-                        detalhes: registro.detalhes || '',
-                        user_id: session ? session.user.id : 'sistema' // Registra quem criou
-                    })
-                    .select();
-
-                if (error) throw error;
+                if (!fbDb || !session) return true;
+                const ref = fbDb.ref('historico').push();
+                const payload = sanitizeFirebasePayload({
+                    id: ref.key,
+                    tipo: registro.tipo,
+                    descricao: registro.descricao,
+                    data_hora: registro.dataHora || new Date().toISOString(),
+                    usuario: session ? session.user.email : 'Sistema',
+                    detalhes: registro.detalhes || '',
+                    user_id: session ? session.user.id : 'sistema'
+                });
+                await ref.set(payload);
                 return true;
             } catch (error) {
                 console.error('Erro ao salvar histórico:', error);
-                showMessage('Erro ao salvar histórico no banco: ' + error.message, 'error');
+                showMessage('Erro ao salvar histórico no banco: ' + (error && error.message ? error.message : String(error)), 'error');
                 return false;
             }
         }
@@ -3001,69 +3109,52 @@
 
         async function carregarUsuariosDB() {
             try {
-                if (!sb) throw new Error('Supabase indisponível');
-                const pageSize = 1000;
-                let supportsPermissions = true;
-                let supportsIsAdmin = true;
-                let all = [];
-                try {
-                    let from = 0;
-                    while (true) {
-                        const { data, error } = await sb
-                            .from('usuarios')
-                            .select('email,authorized,online,last_seen,permissions,is_admin')
-                            .order('email', { ascending: true })
-                            .range(from, from + pageSize - 1);
-                        if (error) throw error;
-                        if (!data || data.length === 0) break;
-                        all = all.concat(data);
-                        if (data.length < pageSize) break;
-                        from += pageSize;
-                    }
-                } catch (e1) {
-                    supportsPermissions = false;
-                    supportsIsAdmin = false;
-                    all = [];
-                    let from = 0;
-                    while (true) {
-                        const { data, error } = await sb
-                            .from('usuarios')
-                            .select('email,authorized,online,last_seen')
-                            .order('email', { ascending: true })
-                            .range(from, from + pageSize - 1);
-                        if (error) throw error;
-                        if (!data || data.length === 0) break;
-                        all = all.concat(data);
-                        if (data.length < pageSize) break;
-                        from += pageSize;
-                    }
-                }
+                if (!fbDb) throw new Error('Firebase indisponível');
+                const snapUsers = await fbDb.ref('usuarios').once('value');
+                const userEntries = snapshotToEntries(snapUsers);
 
-                usuarios = all.map(r => ({
-                    email: r.email,
-                    authorized: !!r.authorized,
-                    online: !!r.online,
-                    lastSeen: r.last_seen || null,
-                    permissions: supportsPermissions ? (r.permissions || null) : null,
-                    isAdmin: supportsIsAdmin ? !!r.is_admin : false
-                }));
+                const adminEmails = new Set();
+                try {
+                    const snapAdmins = await fbDb.ref('admins').once('value');
+                    snapshotToEntries(snapAdmins).forEach(({ value }) => {
+                        if (value && value.email) adminEmails.add(String(value.email).trim().toLowerCase());
+                    });
+                } catch (_) {}
+
+                usuarios = userEntries
+                    .map(({ value: r }) => {
+                        const emailVal = r && r.email ? String(r.email).trim() : '';
+                        const emailLower = emailVal.toLowerCase();
+                        return {
+                            email: emailVal,
+                            authorized: !!(r && r.authorized),
+                            online: !!(r && r.online),
+                            lastSeen: (r && (r.last_seen ?? r.lastSeen)) || null,
+                            permissions: (r && r.permissions) || null,
+                            isAdmin: !!(r && (r.is_admin ?? r.isAdmin)) || adminEmails.has(emailLower)
+                        };
+                    })
+                    .filter(u => u.email)
+                    .sort((a, b) => a.email.localeCompare(b.email));
+
                 syncUsuariosLocal();
                 usuariosFonte = 'banco';
                 showMessage('Usuários carregados do banco', 'success');
             } catch (error) {
                 usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
                 usuariosFonte = 'local';
-                showMessage('Usando usuários do armazenamento local', 'warning');
+                if (!isPermissionDeniedError(error) || session) {
+                    showMessage('Usando usuários do armazenamento local', 'warning');
+                }
             }
         }
 
         async function adicionarAdminDB(email) {
             try {
-                if (!sb) return true;
-                const e = (email || '').trim();
+                if (!fbDb) return true;
+                const e = (email || '').trim().toLowerCase();
                 if (!e || !e.includes('@')) { showMessage('Email inválido para administrador', 'error'); return false; }
-                const { error } = await sb.from('admins').upsert({ email: e }, { onConflict: 'email' });
-                if (error) throw error;
+                await fbDb.ref('admins/' + emailToKey(e)).set({ email: e });
                 return true;
             } catch (error) {
                 showMessage('Erro ao registrar admin: ' + (error && error.message ? error.message : String(error)), 'error');
@@ -3073,11 +3164,10 @@
 
         async function removerAdminDB(email) {
             try {
-                if (!sb) return true;
-                const e = (email || '').trim();
+                if (!fbDb) return true;
+                const e = (email || '').trim().toLowerCase();
                 if (!e || !e.includes('@')) { showMessage('Email inválido para administrador', 'error'); return false; }
-                const { error } = await sb.from('admins').delete().eq('email', e);
-                if (error) throw error;
+                await fbDb.ref('admins/' + emailToKey(e)).remove();
                 return true;
             } catch (error) {
                 showMessage('Erro ao remover admin: ' + (error && error.message ? error.message : String(error)), 'error');
@@ -3087,37 +3177,22 @@
 
         async function salvarUsuarioDB(user) {
             try {
-                if (!sb) return true;
+                if (!fbDb) return true;
                 const emailVal = (user && user.email) ? String(user.email).trim() : '';
                 if (!emailVal || !emailVal.includes('@')) {
                     showMessage('Email inválido para salvar no banco', 'error');
                     return false;
                 }
-                try {
-                    const { error } = await sb
-                        .from('usuarios')
-                        .upsert({
-                            email: emailVal,
-                            authorized: !!user.authorized,
-                            online: !!user.online,
-                            last_seen: user.lastSeen || null,
-                            permissions: user.permissions || null,
-                            is_admin: !!user.isAdmin
-                        }, { onConflict: 'email' });
-                    if (error) throw error;
-                    return true;
-                } catch (e1) {
-                    const { error } = await sb
-                        .from('usuarios')
-                        .upsert({
-                            email: emailVal,
-                            authorized: !!user.authorized,
-                            online: !!user.online,
-                            last_seen: user.lastSeen || null
-                        }, { onConflict: 'email' });
-                    if (error) throw error;
-                    return true;
-                }
+                const payload = sanitizeFirebasePayload({
+                    email: emailVal,
+                    authorized: !!user.authorized,
+                    online: !!user.online,
+                    last_seen: user.lastSeen || null,
+                    permissions: user.permissions || null,
+                    is_admin: !!user.isAdmin
+                });
+                await fbDb.ref('usuarios/' + emailToKey(emailVal)).set(payload);
+                return true;
             } catch (error) {
                 showMessage('Erro ao salvar usuário: ' + (error && error.message ? error.message : String(error)), 'error');
                 return false;
@@ -3344,62 +3419,55 @@
         let escalasCache = []; // Cache local de escalas
 
         async function carregarEscalas() {
-            if (!sb) {
+            if (!fbDb) {
                 const escalasLocais = JSON.parse(localStorage.getItem('escalas') || '[]');
                 escalasCache = Array.isArray(escalasLocais) ? escalasLocais : [];
                 return escalasCache;
             }
-            
+
             try {
-                // Carrega escalas
-                const { data: escalasData, error: errEscalas } = await sb
-                    .from('escalas')
-                    .select('*')
-                    .order('nome');
-                
-                if (errEscalas) throw errEscalas;
+                const snap = await fbDb.ref('escalas').once('value');
+                const entries = snapshotToEntries(snap);
 
-                // Carrega funcionários de todas as escalas
-                const { data: funcsData, error: errFuncs } = await sb
-                    .from('escala_funcionarios')
-                    .select('*');
-
-                if (errFuncs) throw errFuncs;
-
-                // Monta estrutura
-                const escalas = escalasData.map(e => {
-                    const funcionarios = funcsData
-                        .filter(f => f.escala_id === e.id)
-                        .map(f => {
+                const escalas = entries
+                    .map(({ key, value: e }) => {
+                        const rawFuncs = e && e.funcionarios ? e.funcionarios : {};
+                        const funcValues = Array.isArray(rawFuncs)
+                            ? rawFuncs.filter(Boolean)
+                            : Object.values(rawFuncs).filter(Boolean);
+                        const funcionariosEscala = funcValues.map(f => {
                             let folgasExtras = [];
                             try {
-                                if (f.folgas_extras) folgasExtras = Array.isArray(f.folgas_extras) ? f.folgas_extras : JSON.parse(f.folgas_extras || '[]');
+                                const rawExtras = f.folgas_extras ?? f.folgasExtras;
+                                if (rawExtras) {
+                                    folgasExtras = Array.isArray(rawExtras) ? rawExtras : JSON.parse(rawExtras || '[]');
+                                }
                             } catch (_) {}
                             return {
                                 matricula: f.matricula,
-                                ultimaFolga: f.ultima_folga,
-                                padrao: f.padrao,
+                                ultimaFolga: f.ultima_folga ?? f.ultimaFolga ?? null,
+                                padrao: f.padrao ?? null,
                                 folgasExtras: folgasExtras
                             };
                         });
-                    
-                    return {
-                        id: e.id.toString(), // Mantém string para compatibilidade
-                        nome: e.nome,
-                        dataInicio: e.data_inicio,
-                        dias: e.dias,
-                        padrao: e.padrao,
-                        responsavel: e.responsavel,
-                        funcionarios: funcionarios
-                    };
-                });
+
+                        return {
+                            id: String(e.id || key),
+                            nome: e.nome || '',
+                            dataInicio: e.data_inicio ?? e.dataInicio ?? '',
+                            dias: e.dias || 14,
+                            padrao: e.padrao || '6x1',
+                            responsavel: e.responsavel || '',
+                            funcionarios: funcionariosEscala
+                        };
+                    })
+                    .sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || '')));
 
                 escalasCache = escalas;
-                localStorage.setItem('escalas', JSON.stringify(escalas)); // Backup local
+                safeLocalStorageSetItem('escalas', JSON.stringify(escalas));
                 return escalas;
             } catch (error) {
                 console.error('Erro ao carregar escalas do banco:', error);
-                // Fallback local
                 const escalasLocais = JSON.parse(localStorage.getItem('escalas') || '[]');
                 escalasCache = Array.isArray(escalasLocais) ? escalasLocais : [];
                 return escalasCache;
@@ -3407,65 +3475,55 @@
         }
 
         async function salvarNovaEscalaDB(escala) {
-            if (!sb) return false;
+            if (!fbDb) return false;
             try {
-                // 1. Salva Escala
-                const { data: escalaData, error: errEscala } = await sb
-                    .from('escalas')
-                    .insert({
-                        nome: escala.nome,
-                        data_inicio: escala.dataInicio,
-                        dias: escala.dias,
-                        padrao: escala.padrao,
-                        responsavel: escala.responsavel,
-                        user_id: session ? session.user.id : undefined
-                    })
-                    .select();
+                const ref = fbDb.ref('escalas').push();
+                const novaEscalaId = ref.key;
 
-                if (errEscala) throw errEscala;
-                const novaEscalaId = escalaData[0].id;
-
-                // 2. Salva Funcionários
+                const funcsMap = {};
                 if (escala.funcionarios && escala.funcionarios.length > 0) {
-                    const funcsInsert = escala.funcionarios.map(f => ({
-                        escala_id: novaEscalaId,
-                        matricula: parseInt(f.matricula),
-                        ultima_folga: f.ultimaFolga || null,
-                        padrao: f.padrao || null,
-                        folgas_extras: Array.isArray(f.folgasExtras) ? JSON.stringify(f.folgasExtras) : '[]'
-                    }));
-
-                    const { error: errFuncs } = await sb
-                        .from('escala_funcionarios')
-                        .insert(funcsInsert);
-
-                    if (errFuncs) throw errFuncs;
+                    escala.funcionarios.forEach(f => {
+                        const matKey = String(f.matricula);
+                        funcsMap[matKey] = sanitizeFirebasePayload({
+                            matricula: parseInt(f.matricula, 10) || String(f.matricula),
+                            ultima_folga: f.ultimaFolga || null,
+                            padrao: f.padrao || null,
+                            folgas_extras: Array.isArray(f.folgasExtras) ? f.folgasExtras : []
+                        });
+                    });
                 }
 
+                const payload = sanitizeFirebasePayload({
+                    id: novaEscalaId,
+                    nome: escala.nome,
+                    data_inicio: escala.dataInicio,
+                    dias: escala.dias,
+                    padrao: escala.padrao,
+                    responsavel: escala.responsavel || '',
+                    created_at: new Date().toISOString(),
+                    user_id: session ? session.user.id : null,
+                    funcionarios: funcsMap
+                });
+
+                await ref.set(payload);
                 return true;
             } catch (error) {
                 console.error('Erro ao salvar escala no banco:', error);
-                showMessage('Erro ao salvar escala no banco: ' + error.message, 'error');
+                showMessage('Erro ao salvar escala no banco: ' + (error && error.message ? error.message : String(error)), 'error');
                 return false;
             }
         }
 
         async function atualizarEscalaDB(escala) {
-            if (!sb) return false;
+            if (!fbDb) return false;
             try {
-                // Atualiza dados da escala
-                const { error: errEscala } = await sb
-                    .from('escalas')
-                    .update({
-                        nome: escala.nome,
-                        data_inicio: escala.dataInicio,
-                        dias: escala.dias,
-                        padrao: escala.padrao,
-                        responsavel: escala.responsavel
-                    })
-                    .eq('id', parseInt(escala.id));
-
-                if (errEscala) throw errEscala;
+                await fbDb.ref('escalas/' + String(escala.id)).update(sanitizeFirebasePayload({
+                    nome: escala.nome,
+                    data_inicio: escala.dataInicio,
+                    dias: escala.dias,
+                    padrao: escala.padrao,
+                    responsavel: escala.responsavel || ''
+                }));
                 return true;
             } catch (error) {
                 console.error('Erro ao atualizar escala:', error);
@@ -3474,10 +3532,9 @@
         }
 
         async function excluirEscalaDB(escalaId) {
-            if (!sb) return false;
+            if (!fbDb) return false;
             try {
-                const { error } = await sb.from('escalas').delete().eq('id', parseInt(escalaId));
-                if (error) throw error;
+                await fbDb.ref('escalas/' + String(escalaId)).remove();
                 return true;
             } catch (error) {
                 console.error('Erro ao excluir escala:', error);
@@ -3485,20 +3542,17 @@
             }
         }
 
-        // Funções para manipulação de funcionários individuais (mais eficientes que regravar tudo)
+        // Funções para manipulação de funcionários individuais
         async function adicionarFuncionarioEscalaDB(escalaId, funcionario) {
-            if (!sb) return false;
+            if (!fbDb) return false;
             try {
-                const { error } = await sb
-                    .from('escala_funcionarios')
-                    .insert({
-                        escala_id: parseInt(escalaId),
-                        matricula: parseInt(funcionario.matricula),
-                        ultima_folga: funcionario.ultimaFolga,
-                        padrao: funcionario.padrao,
-                        folgas_extras: typeof funcionario.folgasExtras !== 'undefined' ? JSON.stringify(funcionario.folgasExtras) : '[]'
-                    });
-                if (error) throw error;
+                const matKey = String(funcionario.matricula);
+                await fbDb.ref('escalas/' + String(escalaId) + '/funcionarios/' + matKey).set(sanitizeFirebasePayload({
+                    matricula: parseInt(funcionario.matricula, 10) || String(funcionario.matricula),
+                    ultima_folga: funcionario.ultimaFolga || null,
+                    padrao: funcionario.padrao || null,
+                    folgas_extras: Array.isArray(funcionario.folgasExtras) ? funcionario.folgasExtras : []
+                }));
                 return true;
             } catch (error) {
                 console.error('Erro ao add func escala:', error);
@@ -3507,13 +3561,9 @@
         }
 
         async function removerFuncionarioEscalaDB(escalaId, matricula) {
-            if (!sb) return false;
+            if (!fbDb) return false;
             try {
-                const { error } = await sb
-                    .from('escala_funcionarios')
-                    .delete()
-                    .match({ escala_id: parseInt(escalaId), matricula: parseInt(matricula) });
-                if (error) throw error;
+                await fbDb.ref('escalas/' + String(escalaId) + '/funcionarios/' + String(matricula)).remove();
                 return true;
             } catch (error) {
                 console.error('Erro ao remover func escala:', error);
@@ -3522,18 +3572,18 @@
         }
 
         async function atualizarFuncionarioEscalaDB(escalaId, matricula, dados) {
-            if (!sb) return false;
+            if (!fbDb) return false;
             try {
                 const updateData = {};
                 if (dados.ultimaFolga !== undefined) updateData.ultima_folga = dados.ultimaFolga;
                 if (dados.padrao !== undefined) updateData.padrao = dados.padrao;
-                if (dados.folgasExtras !== undefined) updateData.folgas_extras = typeof dados.folgasExtras === 'string' ? dados.folgasExtras : JSON.stringify(dados.folgasExtras || []);
+                if (dados.folgasExtras !== undefined) {
+                    updateData.folgas_extras = typeof dados.folgasExtras === 'string'
+                        ? JSON.parse(dados.folgasExtras || '[]')
+                        : (Array.isArray(dados.folgasExtras) ? dados.folgasExtras : []);
+                }
 
-                const { error } = await sb
-                    .from('escala_funcionarios')
-                    .update(updateData)
-                    .match({ escala_id: parseInt(escalaId), matricula: parseInt(matricula) });
-                if (error) throw error;
+                await fbDb.ref('escalas/' + String(escalaId) + '/funcionarios/' + String(matricula)).update(sanitizeFirebasePayload(updateData));
                 return true;
             } catch (error) {
                 console.error('Erro ao atualizar func escala:', error);
@@ -4568,20 +4618,11 @@
         
         async function carregarHorariosTurnosDB() {
             try {
-                if (!sb || !session) return null;
-                const { data, error } = await sb
-                    .from('historico')
-                    .select('detalhes,data_hora')
-                    .eq('tipo', 'sistema')
-                    .eq('descricao', 'CONFIG_HORARIOS_TURNOS')
-                    .order('data_hora', { ascending: false })
-                    .limit(1);
-                if (error) throw error;
-                const row = Array.isArray(data) && data.length ? data[0] : null;
-                if (!row || !row.detalhes) return null;
-                const parsed = JSON.parse(row.detalhes);
-                if (!parsed || parsed.__type !== 'horariosTurnos' || typeof parsed.horarios !== 'object') return null;
-                return parsed.horarios;
+                if (!fbDb || !session) return null;
+                const snap = await fbDb.ref('config/horariosTurnos').once('value');
+                const val = snap.val();
+                if (!val || typeof val !== 'object') return null;
+                return val;
             } catch (_) {
                 return null;
             }
@@ -4589,17 +4630,8 @@
 
         async function salvarHorariosTurnosDB(horarios) {
             try {
-                if (!sb || !session) return false;
-                const payload = {
-                    tipo: 'sistema',
-                    descricao: 'CONFIG_HORARIOS_TURNOS',
-                    data_hora: new Date().toISOString(),
-                    usuario: session && session.user ? session.user.email : 'Sistema',
-                    detalhes: JSON.stringify({ __type: 'horariosTurnos', horarios: horarios || {} }),
-                    user_id: session && session.user ? session.user.id : 'sistema'
-                };
-                const { error } = await sb.from('historico').insert(payload);
-                if (error) throw error;
+                if (!fbDb || !session) return false;
+                await fbDb.ref('config/horariosTurnos').set(sanitizeFirebasePayload(horarios || {}));
                 return true;
             } catch (_) {
                 return false;
@@ -5294,7 +5326,7 @@
             console.log('Prosseguindo com a atualização...');
 
             if (sb) {
-                console.log('Usando banco de dados (Supabase)');
+                console.log('Usando banco de dados (Firebase)');
                 const sucesso = await atualizarFuncionarioEscalaDB(escalaId, matricula, { ultimaFolga: dataISO });
                 console.log('Resultado da atualização:', sucesso);
                 
@@ -9082,10 +9114,21 @@
                 async () => {
                     const faltasAntes = faltas.length;
                     
-                    if (session) {
-                        const { error } = await sb.from('faltas').delete().eq('user_id', session.user.id);
-                        if (error) {
-                            showMessage('Erro ao limpar faltas do banco: ' + error.message, 'error');
+                    if (session && fbDb) {
+                        try {
+                            const snap = await fbDb.ref('faltas').once('value');
+                            const entries = snapshotToEntries(snap);
+                            const updates = {};
+                            entries.forEach(({ key, value }) => {
+                                if (value && value.user_id === session.user.id) {
+                                    updates[key] = null;
+                                }
+                            });
+                            if (Object.keys(updates).length > 0) {
+                                await fbDb.ref('faltas').update(updates);
+                            }
+                        } catch (error) {
+                            showMessage('Erro ao limpar faltas do banco: ' + (error && error.message ? error.message : String(error)), 'error');
                             return;
                         }
                     }
@@ -10028,46 +10071,46 @@
 
         // ===== FUNÇÕES DE SALVAMENTO EM LOTE =====
         async function salvarFaltasDBLote(lista) {
-            if (!session) return true;
+            if (!session || !fbDb) return true;
 
-            let rows = lista.map(f => ({
-                matricula: parseInt(f.matricula),
-                nome_funcionario: f.nomeFuncionario,
-                data: f.data,
-                motivo: f.motivo,
-                observacoes: f.observacoes,
-                registrado_em: f.registradoEm,
-                modificado_em: new Date().toISOString(),
-                user_id: session.user.id,
-                dias_atestado: f.diasAtestado,
-                arquivo_atestado_url: f.arquivoAtestadoUrl || null
-            }));
-
-            let data, error;
-            try {
-                ({ data, error } = await sb.from('faltas').insert(rows).select('id,matricula,data'));
-            } catch (e1) {
-                rows = rows.map(r => { const { arquivo_atestado_url, ...rest } = r; return rest; });
-                ({ data, error } = await sb.from('faltas').insert(rows).select('id,matricula,data'));
-            }
-            if (error) throw error;
-
-            // Garante que os itens locais tenham id para permitir exclusão/edição posteriores
-            const idx = new Map(data.map(r => [`${r.matricula}|${r.data}`, r.id]));
+            const updates = {};
+            const nowIso = new Date().toISOString();
             lista.forEach(f => {
-                const key = `${parseInt(f.matricula)}|${f.data}`;
-                const id = idx.get(key);
-                if (id) f.id = id.toString();
+                const ref = fbDb.ref('faltas').push();
+                const idStr = ref.key;
+                f.id = idStr;
+                updates[idStr] = sanitizeFirebasePayload({
+                    id: idStr,
+                    matricula: parseInt(f.matricula, 10) || String(f.matricula),
+                    nome_funcionario: f.nomeFuncionario,
+                    data: f.data,
+                    motivo: f.motivo,
+                    observacoes: f.observacoes || '',
+                    registrado_em: f.registradoEm || nowIso,
+                    modificado_em: nowIso,
+                    user_id: session.user.id,
+                    dias_atestado: f.diasAtestado || null,
+                    arquivo_atestado_url: f.arquivoAtestadoUrl || null
+                });
             });
 
+            if (Object.keys(updates).length > 0) {
+                await fbDb.ref('faltas').update(updates);
+            }
             return true;
         }
 
         async function excluirFaltasDBLote(ids) {
-            if (!session || !canDelete()) { showMessage('Sem permissão para excluir no banco.', 'error'); return false; }
-            const idsNum = ids.map(i => parseInt(i)).filter(n => !isNaN(n));
-            const { error } = await sb.from('faltas').delete().in('id', idsNum);
-            if (error) throw error;
+            if (!fbDb || !session || !canDelete()) { showMessage('Sem permissão para excluir no banco.', 'error'); return false; }
+            const updates = {};
+            ids.forEach(id => {
+                if (id !== null && id !== undefined && String(id).trim() !== '') {
+                    updates[String(id)] = null;
+                }
+            });
+            if (Object.keys(updates).length > 0) {
+                await fbDb.ref('faltas').update(updates);
+            }
             return true;
         }
     </script>
