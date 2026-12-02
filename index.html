@@ -97,48 +97,61 @@
         .grid-sticky { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
         .grid-sticky thead th { position: sticky; top: 0; background: #f8fafc; z-index: 1; }
         .dark .grid-sticky thead th { background: #374151; }
-        .escala-scroll-wrap { position: relative; }
-        .escala-hidden-table { position: absolute; left: -100000px; top: 0; }
+        .escala-scroll-wrap { position: relative; width: 100%; }
         .escala-grid-shell {
-            max-height: 70vh;
-            overflow-y: auto;
-            overflow-x: hidden;
-            border: 1px solid #e5e7eb;
+            max-height: 75vh;
+            width: 100%;
+            overflow: auto;
+            border: 1px solid #cbd5e1;
             border-radius: 0.75rem;
             background: #ffffff;
+            scrollbar-gutter: stable;
         }
         .dark .escala-grid-shell {
             border-color: #374151;
             background: #1f2937;
         }
-        .escala-grid-visual { display: flex; align-items: flex-start; min-width: 100%; width: 100%; }
-        .escala-pane-fixa,
-        .escala-pane-acoes {
-            flex: none;
-            background: inherit;
+        #escala-tabela {
+            border-collapse: separate;
+            border-spacing: 0;
+            width: max-content;
+            min-width: 100%;
+            font-size: 0.875rem;
+            line-height: 1.25rem;
         }
-        .escala-pane-fixa { box-shadow: 1px 0 0 rgba(148, 163, 184, 0.35); }
-        .escala-pane-acoes { box-shadow: -1px 0 0 rgba(148, 163, 184, 0.35); }
-        .escala-pane-datas { flex: 1; min-width: 0; background: inherit; }
-        .escala-datas-scroll { overflow-x: auto; overflow-y: hidden; }
-        .escala-visual-table { border-collapse: separate; border-spacing: 0; width: max-content; background: inherit; }
-        .escala-visual-table thead th { position: sticky; top: 0; background: #f8fafc; z-index: 5; }
-        .dark .escala-visual-table thead th { background: #374151; }
-        .escala-visual-table th,
-        .escala-visual-table td { white-space: nowrap; }
-        .escala-linha-dados td { height: 42px; }
-        .escala-col-fixa { position: sticky; left: var(--sticky-left, 0px); }
-        .escala-col-acoes { position: sticky; right: 0; min-width: 118px; width: 118px; box-shadow: -1px 0 0 rgba(148, 163, 184, 0.45); }
-        .escala-col-head { z-index: 20 !important; }
-        .escala-col-body { z-index: 10; }
-        .escala-col-equip { --sticky-left: 0px; min-width: 120px; width: 120px; max-width: 120px; }
-        .escala-col-id { --sticky-left: 120px; min-width: 72px; width: 72px; max-width: 72px; }
-        .escala-col-colaborador { --sticky-left: 192px; min-width: 240px; width: 240px; max-width: 240px; }
-        .escala-col-turno { --sticky-left: 432px; min-width: 138px; width: 138px; max-width: 138px; }
-        .escala-col-horario { --sticky-left: 570px; min-width: 110px; width: 110px; max-width: 110px; }
-        .escala-col-escala { --sticky-left: 680px; min-width: 78px; width: 78px; max-width: 78px; }
-        .escala-col-responsavel { --sticky-left: 758px; min-width: 140px; width: 140px; max-width: 140px; box-shadow: 1px 0 0 rgba(148, 163, 184, 0.45), 8px 0 14px -12px rgba(15, 23, 42, 0.6); }
-        .escala-col-data { min-width: 40px; width: 40px; max-width: 40px; }
+        #escala-tabela thead th {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            white-space: nowrap;
+        }
+        #escala-tabela td {
+            white-space: nowrap;
+            height: 46px;
+        }
+        .escala-col-equip { min-width: 190px; }
+        .escala-col-id { min-width: 84px; }
+        .escala-col-colaborador { min-width: 260px; }
+        @media (min-width: 768px) {
+            #escala-tabela th.escala-col-colaborador {
+                position: sticky;
+                left: 0;
+                z-index: 30;
+                box-shadow: 4px 0 10px -6px rgba(15, 23, 42, 0.45);
+            }
+            #escala-tabela td.escala-col-colaborador {
+                position: sticky;
+                left: 0;
+                z-index: 15;
+                box-shadow: 4px 0 10px -6px rgba(15, 23, 42, 0.35);
+            }
+        }
+        .escala-col-turno { min-width: 150px; }
+        .escala-col-horario { min-width: 112px; }
+        .escala-col-escala { min-width: 80px; }
+        .escala-col-responsavel { min-width: 170px; }
+        .escala-col-data { min-width: 56px; width: 56px; }
+        .escala-col-acoes { min-width: 115px; }
         .escala-manager-panel {
             border: 1px solid #e5e7eb;
             border-radius: 0.75rem;
@@ -205,7 +218,7 @@
     </style>
 </head>
 <body class="bg-gray-50 dark:bg-gray-900 min-h-screen">
-    <div class="container mx-auto p-4 max-w-7xl">
+    <div id="app-main-container" class="container mx-auto p-4 max-w-7xl">
         <!-- Header -->
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-6">
             <div class="flex items-center justify-between">
@@ -724,33 +737,11 @@
                     <p id="escala-subtitulo" class="text-gray-600 dark:text-gray-400 text-sm mt-1"></p>
                 </div>
                 <div class="escala-scroll-wrap">
-                    <table id="escala-tabela" class="min-w-full text-sm border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden grid-sticky escala-hidden-table" aria-hidden="true">
-                        <thead id="escala-thead" class="bg-gray-50 dark:bg-gray-700"></thead>
-                        <tbody id="escala-tbody" class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800"></tbody>
-                    </table>
                     <div id="escala-grid-shell" class="escala-grid-shell">
-                        <div class="escala-grid-visual">
-                            <div class="escala-pane-fixa">
-                                <table id="escala-fixa-tabela" class="escala-visual-table text-sm">
-                                    <thead id="escala-fixa-thead" class="bg-gray-50 dark:bg-gray-700"></thead>
-                                    <tbody id="escala-fixa-tbody" class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800"></tbody>
-                                </table>
-                            </div>
-                            <div class="escala-pane-datas">
-                                <div id="escala-datas-scroll" class="escala-datas-scroll">
-                                    <table id="escala-datas-tabela" class="escala-visual-table text-sm">
-                                        <thead id="escala-datas-thead" class="bg-gray-50 dark:bg-gray-700"></thead>
-                                        <tbody id="escala-datas-tbody" class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800"></tbody>
-                                    </table>
-                                </div>
-                            </div>
-                            <div class="escala-pane-acoes">
-                                <table id="escala-acoes-tabela" class="escala-visual-table text-sm">
-                                    <thead id="escala-acoes-thead" class="bg-gray-50 dark:bg-gray-700"></thead>
-                                    <tbody id="escala-acoes-tbody" class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800"></tbody>
-                                </table>
-                            </div>
-                        </div>
+                        <table id="escala-tabela" class="text-sm">
+                            <thead id="escala-thead" class="bg-green-600 text-white"></thead>
+                            <tbody id="escala-tbody" class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -4018,13 +4009,13 @@
 
             // Cabeçalho
             let h1 = '<tr class="bg-green-600 text-white">';
-            h1 += '<th class="escala-col-fixa escala-col-head escala-col-equip px-3 py-2 text-left text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">EQUIP</th>';
-            h1 += '<th class="escala-col-fixa escala-col-head escala-col-id px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">I.D.</th>';
-            h1 += '<th class="escala-col-fixa escala-col-head escala-col-colaborador px-3 py-2 text-left text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">COLABORADOR</th>';
-            h1 += '<th class="escala-col-fixa escala-col-head escala-col-turno px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">TURNO</th>';
-            h1 += '<th class="escala-col-fixa escala-col-head escala-col-horario px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">HORÁRIO</th>';
-            h1 += '<th class="escala-col-fixa escala-col-head escala-col-escala px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">ESCALA</th>';
-            h1 += '<th class="escala-col-fixa escala-col-head escala-col-responsavel px-3 py-2 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">RESPONSÁVEL</th>';
+            h1 += '<th class="escala-col-equip px-3 py-3 text-left text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">EQUIP</th>';
+            h1 += '<th class="escala-col-id px-3 py-3 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">I.D.</th>';
+            h1 += '<th class="escala-col-colaborador px-3 py-3 text-left text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">COLABORADOR</th>';
+            h1 += '<th class="escala-col-turno px-3 py-3 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">TURNO</th>';
+            h1 += '<th class="escala-col-horario px-3 py-3 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">HORÁRIO</th>';
+            h1 += '<th class="escala-col-escala px-3 py-3 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">ESCALA</th>';
+            h1 += '<th class="escala-col-responsavel px-3 py-3 text-center text-xs font-bold uppercase tracking-wider bg-green-600 border-r border-green-500">RESPONSÁVEL</th>';
             
             const diasSemana = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
             
@@ -4033,12 +4024,12 @@
                 const diaSem = diasSemana[d.getDay()];
                 const isFimSemana = d.getDay() === 0 || d.getDay() === 6;
                 // Cabeçalho dos dias estilo planilha
-                h1 += `<th class="escala-col-data px-1 py-1 text-xs font-bold text-center border-l border-green-500">
-                    <div class="text-[10px] uppercase">${diaSem}</div>
-                    <div class="text-[10px] font-normal">${d.getDate()}-${d.toLocaleString('pt-BR', { month: 'short' }).replace('.','')}</div>
+                h1 += `<th class="escala-col-data px-2 py-2 text-xs font-bold text-center border-l border-green-500 ${isFimSemana ? 'bg-green-700' : 'bg-green-600'}">
+                    <div class="text-[11px] uppercase leading-tight">${diaSem}</div>
+                    <div class="text-xs font-semibold leading-tight mt-0.5">${d.getDate()}-${d.toLocaleString('pt-BR', { month: 'short' }).replace('.','')}</div>
                 </th>`;
             }
-            h1 += '<th class="escala-col-acoes escala-col-head px-2 py-2 text-center text-xs font-bold uppercase bg-green-600">Ações</th>';
+            h1 += '<th class="escala-col-acoes px-3 py-3 text-center text-xs font-bold uppercase bg-green-600 border-l border-green-500">Ações</th>';
             h1 += '</tr>';
             thead.innerHTML = h1;
 
@@ -4106,11 +4097,11 @@
                     padrao: padraoFunc
                 });
 
-                let row = `<tr class="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border-b border-gray-200 dark:border-gray-700 group">
-                    <td class="escala-col-fixa escala-col-body escala-col-equip px-2 py-1 text-xs text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 bg-blue-100 dark:bg-blue-900 font-semibold truncate" title="${equipe}">${equipe}</td>
-                    <td class="escala-col-fixa escala-col-body escala-col-id px-2 py-1 text-xs text-center text-gray-900 dark:text-white border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-mono">${matriculaStr}</td>
-                    <td class="escala-col-fixa escala-col-body escala-col-colaborador px-2 py-1 text-xs text-gray-900 dark:text-white border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 truncate font-medium" title="${nome}">${nome}</td>
-                    <td class="escala-col-fixa escala-col-body escala-col-turno px-2 py-1 text-xs text-center font-bold text-gray-800 dark:text-gray-200 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                let row = `<tr class="hover:bg-gray-50 dark:hover:bg-gray-700/60 transition-colors border-b border-gray-200 dark:border-gray-700 group">
+                    <td class="escala-col-equip px-3 py-2 text-sm text-blue-950 dark:text-blue-100 border-r border-gray-200 dark:border-gray-700 bg-blue-100 dark:bg-blue-900 font-semibold" title="${equipe}">${equipe}</td>
+                    <td class="escala-col-id px-3 py-2 text-sm text-center text-gray-900 dark:text-white border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-mono">${matriculaStr}</td>
+                    <td class="escala-col-colaborador px-3 py-2 text-sm text-gray-900 dark:text-white border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 font-medium" title="${nome}">${nome}</td>
+                    <td class="escala-col-turno px-3 py-2 text-sm text-center font-semibold text-gray-800 dark:text-gray-200 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
                         ${(() => {
                             const currentTurno = (turno || '').trim();
                             const opts = getTurnosDisponiveis();
@@ -4119,12 +4110,12 @@
                                 const sel = (t === currentTurno) ? 'selected' : '';
                                 return `<option value="${t}" ${sel}>${t}</option>`;
                             }).join('');
-                            return `<select class="px-1 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 dark:text-white" onchange="alterarTurnoFuncionario('${escala.id}', '${matriculaStr}', this.value)">${html}</select>`;
+                            return `<select class="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 dark:text-white" onchange="alterarTurnoFuncionario('${escala.id}', '${matriculaStr}', this.value)">${html}</select>`;
                         })()}
                     </td>
-                    <td class="escala-col-fixa escala-col-body escala-col-horario px-2 py-1 text-xs text-center text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">${horario}</td>
-                    <td onclick="alterarPadraoFuncionario('${escala.id}', '${matriculaStr}')" class="escala-col-fixa escala-col-body escala-col-escala px-2 py-1 text-xs text-center text-blue-600 dark:text-blue-400 font-bold border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 cursor-pointer hover:bg-blue-50 dark:hover:bg-gray-800 transition-colors" title="Clique para alterar o padrão de escala deste funcionário">${padraoFunc}</td>
-                    <td class="escala-col-fixa escala-col-body escala-col-responsavel px-2 py-1 text-xs text-center text-gray-600 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 truncate" title="${responsavel}">${responsavel}</td>`;
+                    <td class="escala-col-horario px-3 py-2 text-sm text-center text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">${horario}</td>
+                    <td onclick="alterarPadraoFuncionario('${escala.id}', '${matriculaStr}')" class="escala-col-escala px-3 py-2 text-sm text-center text-blue-600 dark:text-blue-400 font-bold border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 cursor-pointer hover:bg-blue-50 dark:hover:bg-gray-700 transition-colors" title="Clique para alterar o padrão de escala deste funcionário">${padraoFunc}</td>
+                    <td class="escala-col-responsavel px-3 py-2 text-sm text-center text-gray-700 dark:text-gray-300 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800" title="${responsavel}">${responsavel}</td>`;
                 
                 // Cálculo de folga baseado na última folga informada e padrão individual (6x1, 5x1, 4x2, 12x36...)
                 const cycle = getPadraoArray(padraoFunc);
@@ -4187,15 +4178,15 @@
                     if (isFolga) {
                         const title = isFolgaExtra ? 'Clique para remover folga extra (reajuste)' : 'Clique para redefinir última folga';
                         const fn = isFolgaExtra ? `removerFolgaExtra('${esc}', '${matriculaStr}', '${dat}')` : `definirUltimaFolga('${esc}', '${matriculaStr}', '${dat}')`;
-                        row += `<td class="escala-col-data px-1 py-1 text-center bg-purple-700 text-white font-bold text-xs border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-purple-600 transition-colors" title="${title}" onclick="${fn}">F</td>`;
+                        row += `<td class="escala-col-data px-2 py-2 text-center bg-purple-700 text-white font-bold text-sm border border-gray-300 dark:border-gray-600 cursor-pointer hover:bg-purple-600 transition-colors" title="${title}" onclick="${fn}">F</td>`;
                     } else {
-                        row += `<td class="escala-col-data px-1 py-1 text-center bg-white dark:bg-gray-800 text-xs border border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" title="Clique: folga extra (reajuste) ou definir última folga" onclick="abrirModalEscolhaFolga('${esc}', '${matriculaStr}', '${dat}')"></td>`;
+                        row += `<td class="escala-col-data px-2 py-2 text-center bg-white dark:bg-gray-800 text-sm border border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" title="Clique: folga extra (reajuste) ou definir última folga" onclick="abrirModalEscolhaFolga('${esc}', '${matriculaStr}', '${dat}')"></td>`;
                     }
                 }
                 
                 // Botão de remover
-                row += `<td class="escala-col-acoes escala-col-body px-2 py-1 text-center bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
-                    <button onclick="removerFuncionarioEscala('${escala.id}', '${matriculaStr}')" class="inline-flex items-center justify-center gap-1 px-2 py-1 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg text-[11px] font-semibold transition" title="Remover da escala">
+                row += `<td class="escala-col-acoes px-3 py-2 text-center bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
+                    <button onclick="removerFuncionarioEscala('${escala.id}', '${matriculaStr}')" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg text-xs font-semibold transition" title="Remover da escala">
                         <i class="fas fa-user-minus"></i>
                         <span>Remover</span>
                     </button>
@@ -4287,51 +4278,7 @@
         });
 
         function renderGridEscalaVisual() {
-            const tabela = document.getElementById('escala-tabela');
-            const theadFixa = document.getElementById('escala-fixa-thead');
-            const tbodyFixa = document.getElementById('escala-fixa-tbody');
-            const theadDatas = document.getElementById('escala-datas-thead');
-            const tbodyDatas = document.getElementById('escala-datas-tbody');
-            const theadAcoes = document.getElementById('escala-acoes-thead');
-            const tbodyAcoes = document.getElementById('escala-acoes-tbody');
-
-            if (!tabela || !theadFixa || !tbodyFixa || !theadDatas || !tbodyDatas || !theadAcoes || !tbodyAcoes) {
-                return;
-            }
-
-            const headerRow = tabela.querySelector('thead tr');
-            if (!headerRow) {
-                limparGridEscalaVisual();
-                return;
-            }
-
-            const headerCells = Array.from(headerRow.children);
-            const headerClass = headerRow.className || 'bg-green-600 text-white';
-
-            theadFixa.innerHTML = `<tr class="${headerClass}">${headerCells.slice(0, 7).map(cell => montarCelulaVisualEscala(cell, 'fixa')).join('')}</tr>`;
-            theadDatas.innerHTML = `<tr class="${headerClass}">${headerCells.slice(7, -1).map(cell => montarCelulaVisualEscala(cell, 'datas')).join('')}</tr>`;
-            theadAcoes.innerHTML = `<tr class="${headerClass}">${headerCells.slice(-1).map(cell => montarCelulaVisualEscala(cell, 'acoes')).join('')}</tr>`;
-
-            const rows = Array.from(tabela.querySelectorAll('tbody tr'));
-            const rowsFixos = [];
-            const rowsDatas = [];
-            const rowsAcoes = [];
-
-            rows.forEach(row => {
-                const cells = Array.from(row.children).filter(cell => cell.tagName === 'TD');
-                const rowClass = row.className || 'border-b border-gray-200 dark:border-gray-700';
-                rowsFixos.push(`<tr class="${rowClass} escala-linha-dados">${cells.slice(0, 7).map(cell => montarCelulaVisualEscala(cell, 'fixa')).join('')}</tr>`);
-                rowsDatas.push(`<tr class="${rowClass} escala-linha-dados">${cells.slice(7, -1).map(cell => montarCelulaVisualEscala(cell, 'datas')).join('')}</tr>`);
-                rowsAcoes.push(`<tr class="${rowClass} escala-linha-dados">${cells.slice(-1).map(cell => montarCelulaVisualEscala(cell, 'acoes')).join('')}</tr>`);
-            });
-
-            tbodyFixa.innerHTML = rowsFixos.join('');
-            tbodyDatas.innerHTML = rowsDatas.join('');
-            tbodyAcoes.innerHTML = rowsAcoes.join('');
-
-            requestAnimationFrame(() => {
-                sincronizarAlturasGridEscalaVisual();
-            });
+            // A tabela unificada #escala-tabela já é renderizada diretamente dentro de #escala-grid-shell
         }
 
         function alterarPadraoFuncionario(escalaId, matricula) {
@@ -6940,6 +6887,17 @@
             const content = getContent(tabId);
             if (content) content.classList.add('active');
             if (button) button.classList.add('active');
+
+            const mainContainer = document.getElementById('app-main-container');
+            if (mainContainer) {
+                if (tabId === 'escala') {
+                    mainContainer.classList.remove('max-w-7xl');
+                    mainContainer.classList.add('max-w-[98vw]');
+                } else {
+                    mainContainer.classList.remove('max-w-[98vw]');
+                    mainContainer.classList.add('max-w-7xl');
+                }
+            }
 
             // Atualizar hash
             try {
