@@ -1498,6 +1498,9 @@
                         <button type="button" onclick="abrirModalBO()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
                             <i class="fas fa-plus mr-1.5"></i>Novo B.O.
                         </button>
+                        <button type="button" id="btn-acidente-sem-bo" onclick="abrirModalBO(null, null, true)" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
+                            <i class="fas fa-car-crash mr-1.5"></i>Acidente Sem B.O.
+                        </button>
                         <button type="button" onclick="abrirModalPunicao()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
                             <i class="fas fa-gavel mr-1.5"></i>Nova Punição
                         </button>
@@ -1510,9 +1513,9 @@
                 <!-- KPIs Privados -->
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                     <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
-                        <div class="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">Boletins de Ocorrência</div>
+                        <div class="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">B.O.s &amp; Acidentes</div>
                         <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1" id="priv-kpi-bos">0</div>
-                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Registros cadastrados</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5" id="priv-kpi-bos-sub">0 com B.O. • 0 sem B.O.</div>
                     </div>
                     <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
                         <div class="text-xs font-semibold uppercase text-red-700 dark:text-red-300">Punições Disciplinares</div>
@@ -1553,6 +1556,11 @@
                         <div class="flex flex-col sm:flex-row gap-2 flex-1">
                             <input type="text" id="bo-busca" oninput="renderListaBOs()" placeholder="Buscar Nº B.O., envolvido, frota, emitente..."
                                    class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                            <select id="bo-filtro-tipo" onchange="renderListaBOs()" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                                <option value="">Todos (Com e Sem B.O.)</option>
+                                <option value="com_bo">Somente com B.O.</option>
+                                <option value="sem_bo">Acidentes Sem B.O.</option>
+                            </select>
                             <select id="bo-filtro-natureza" onchange="renderListaBOs()" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
                                 <option value="">Todas Naturezas</option>
                                 <option value="Danos">Danos</option>
@@ -2252,12 +2260,29 @@
                 <input type="hidden" id="bo-id">
                 <datalist id="priv-funcionarios-datalist"></datalist>
 
-                <!-- Cabeçalho do B.O. -->
+                <!-- Cabeçalho do B.O. / Acidente -->
                 <div class="p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 space-y-4">
-                    <h4 class="text-sm font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">1. Identificação do B.O.</h4>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <h4 class="text-sm font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">1. Identificação do B.O. / Acidente</h4>
+                        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-orange-300 bg-orange-50 dark:bg-orange-900/30 dark:border-orange-700 text-xs font-semibold text-orange-800 dark:text-orange-200 cursor-pointer">
+                            <input type="checkbox" id="bo-sem-bo" onchange="alternarModoSemBO()" class="rounded text-orange-600">
+                            <span><i class="fas fa-car-crash mr-1"></i>Acidente / Ocorrência SEM B.O. emitido</span>
+                        </label>
+                    </div>
+                    <div id="bo-motivo-sem-bo-wrap" class="hidden">
+                        <label class="block text-xs font-semibold text-orange-800 dark:text-orange-300 mb-1">Motivo de não ter B.O. (opcional)</label>
+                        <input type="text" id="bo-motivo-sem-bo" list="bo-motivo-sem-bo-list" placeholder="Ex: Dano leve resolvido no setor, Sem avaria, Aguardando B.O...."
+                               class="w-full px-3 py-2 border border-orange-300 dark:border-orange-700 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        <datalist id="bo-motivo-sem-bo-list">
+                            <option value="Dano leve / resolvido no setor"></option>
+                            <option value="Incidente sem danos materiais"></option>
+                            <option value="Quase acidente / advertência verbal"></option>
+                            <option value="Aguardando abertura oficial de B.O."></option>
+                        </datalist>
+                    </div>
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nº B.O. *</label>
+                            <label id="bo-numero-label" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nº B.O. *</label>
                             <input type="text" id="bo-numero" required placeholder="Ex: 001/2026" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
                         </div>
                         <div>
@@ -12013,6 +12038,12 @@
             const kpiProb = document.getElementById('priv-kpi-problema');
             const kpiDeb = document.getElementById('priv-kpi-debitos');
             if (kpiBOs) kpiBOs.textContent = String(ocorrenciasBOs.length);
+            const kpiBOsSub = document.getElementById('priv-kpi-bos-sub');
+            if (kpiBOsSub) {
+                const qtdSemBO = ocorrenciasBOs.filter(b => !!b.semBO).length;
+                const qtdComBO = ocorrenciasBOs.length - qtdSemBO;
+                kpiBOsSub.textContent = `${qtdComBO} com B.O. • ${qtdSemBO} sem B.O.`;
+            }
             if (kpiPun) kpiPun.textContent = String(punicoesDisciplinares.length);
             if (kpiProb) kpiProb.textContent = String(colaboradoresProblema.length);
             if (kpiDeb) {
@@ -12030,16 +12061,19 @@
             if (!tbody || !hasOcorrenciasAccess()) return;
 
             const q = (document.getElementById('bo-busca')?.value || '').trim().toLowerCase();
+            const tipoFiltro = document.getElementById('bo-filtro-tipo')?.value || '';
             const natFiltro = document.getElementById('bo-filtro-natureza')?.value || '';
             const gravFiltro = document.getElementById('bo-filtro-gravidade')?.value || '';
 
             const filtrados = ocorrenciasBOs.filter(b => {
+                if (tipoFiltro === 'com_bo' && b.semBO) return false;
+                if (tipoFiltro === 'sem_bo' && !b.semBO) return false;
                 if (natFiltro && !(Array.isArray(b.naturezas) && b.naturezas.includes(natFiltro))) return false;
                 if (gravFiltro && b.gravidade !== gravFiltro) return false;
                 if (q) {
                     const envStr = (b.envolvidos || []).map(e => `${e.registro || ''} ${e.nome || ''} ${e.funcao || ''}`).join(' ');
                     const eqStr = (b.equipamentos || []).map(eq => `${eq.frota || ''} ${eq.descricao || ''}`).join(' ');
-                    const blob = `${b.numero || ''} ${b.emitente || ''} ${b.localOcorrencia || ''} ${b.descricao || ''} ${envStr} ${eqStr}`.toLowerCase();
+                    const blob = `${b.numero || ''} ${b.motivoSemBO || ''} ${b.semBO ? 'sem bo acidente' : ''} ${b.emitente || ''} ${b.localOcorrencia || ''} ${b.descricao || ''} ${envStr} ${eqStr}`.toLowerCase();
                     if (!blob.includes(q)) return false;
                 }
                 return true;
@@ -12068,9 +12102,13 @@
                 const natStr = Array.isArray(b.naturezas) && b.naturezas.length > 0 ? b.naturezas.join(', ') : '-';
                 const idEsc = escaparHtmlRelatorio(b.id);
 
+                const numColHtml = b.semBO
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300"><i class="fas fa-car-crash"></i>SEM B.O.</span>${b.numero && b.numero !== 'SEM B.O.' ? '<div class="text-[11px] text-gray-600 dark:text-gray-300 mt-0.5">' + escaparHtmlRelatorio(b.numero) + '</div>' : ''}${b.motivoSemBO ? '<div class="text-[10px] text-gray-500 max-w-[140px] truncate" title="' + escaparHtmlRelatorio(b.motivoSemBO) + '">' + escaparHtmlRelatorio(b.motivoSemBO) + '</div>' : ''}`
+                    : escaparHtmlRelatorio(b.numero || '-');
+
                 return `
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
-                        <td class="px-2 py-2 font-bold text-gray-900 dark:text-white whitespace-nowrap text-xs">${escaparHtmlRelatorio(b.numero || '-')}</td>
+                        <td class="px-2 py-2 font-bold text-gray-900 dark:text-white whitespace-nowrap text-xs">${numColHtml}</td>
                         <td class="px-2 py-2 whitespace-nowrap text-gray-700 dark:text-gray-300 text-xs">${escaparHtmlRelatorio(formatarDataParaExibicao(b.data))}<div class="text-[11px] text-gray-500">${escaparHtmlRelatorio(b.hora || '')}</div></td>
                         <td class="px-2 py-2 text-gray-800 dark:text-gray-200 text-xs">${escaparHtmlRelatorio(natStr)}</td>
                         <td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${gravBadge}">${escaparHtmlRelatorio(b.gravidade || '-')}</span></td>
@@ -12219,7 +12257,42 @@
             renderPreviewFotosBO();
         }
 
-        function abrirModalBO(boId = null, prefillColab = null) {
+        function alternarModoSemBO() {
+            const cb = document.getElementById('bo-sem-bo');
+            const semBO = !!(cb && cb.checked);
+            const numInput = document.getElementById('bo-numero');
+            const numLabel = document.getElementById('bo-numero-label');
+            const motivoWrap = document.getElementById('bo-motivo-sem-bo-wrap');
+            const tituloEl = document.getElementById('modal-bo-titulo');
+            const editId = (document.getElementById('bo-id')?.value || '').trim();
+
+            if (motivoWrap) motivoWrap.classList.toggle('hidden', !semBO);
+            if (numLabel) numLabel.textContent = semBO ? 'Referência (Sem B.O.)' : 'Nº B.O. *';
+            if (numInput) {
+                numInput.required = !semBO;
+                numInput.placeholder = semBO ? 'Opcional (ex: ACD-001/2026)' : 'Ex: 001/2026';
+                if (semBO) {
+                    const val = (numInput.value || '').trim();
+                    if (!val || /^\d{3}\/\d{4}$/.test(val)) {
+                        numInput.value = 'SEM B.O.';
+                    }
+                } else {
+                    const val = (numInput.value || '').trim().toUpperCase();
+                    if (!val || val === 'SEM B.O.') {
+                        numInput.value = gerarProximoNumeroBO();
+                    }
+                }
+            }
+            if (tituloEl) {
+                if (editId) {
+                    tituloEl.textContent = semBO ? 'Editar Acidente Sem B.O.' : `Editar B.O. Nº ${numInput?.value || ''}`;
+                } else {
+                    tituloEl.textContent = semBO ? 'Registrar Acidente Sem B.O.' : 'Novo Boletim Interno de Ocorrência de Trânsito';
+                }
+            }
+        }
+
+        function abrirModalBO(boId = null, prefillColab = null, semBOInicial = false) {
             if (!hasOcorrenciasAccess()) { showMessage('Acesso restrito ao proprietário.', 'error'); return; }
             atualizarDatalistFuncionariosPrivado();
             const modal = document.getElementById('modal-bo');
@@ -12228,11 +12301,13 @@
             boFotosEdicao = [];
 
             const bo = boId ? ocorrenciasBOs.find(x => x.id === boId) : null;
-            document.getElementById('modal-bo-titulo').textContent = bo
-                ? `Editar B.O. Nº ${bo.numero || ''}`
-                : 'Novo Boletim Interno de Ocorrência de Trânsito';
+            const isSemBO = bo ? !!bo.semBO : !!semBOInicial;
             document.getElementById('bo-id').value = bo ? bo.id : '';
-            document.getElementById('bo-numero').value = bo ? (bo.numero || '') : gerarProximoNumeroBO();
+            const semCb = document.getElementById('bo-sem-bo');
+            if (semCb) semCb.checked = isSemBO;
+            document.getElementById('bo-motivo-sem-bo').value = bo ? (bo.motivoSemBO || '') : '';
+            document.getElementById('bo-numero').value = bo ? (bo.numero || (isSemBO ? 'SEM B.O.' : '')) : (isSemBO ? 'SEM B.O.' : gerarProximoNumeroBO());
+            alternarModoSemBO();
             document.getElementById('bo-data').value = bo ? (bo.data || '') : new Date().toISOString().split('T')[0];
             document.getElementById('bo-hora').value = bo ? (bo.hora || '') : '';
             document.getElementById('bo-emitente').value = bo ? (bo.emitente || '') : '';
@@ -12304,9 +12379,13 @@
                 }
             }
 
+            const isSemBO = !!(document.getElementById('bo-sem-bo')?.checked);
+            const numRaw = (document.getElementById('bo-numero').value || '').trim();
             return {
                 id: idOverride || (document.getElementById('bo-id').value || '').trim(),
-                numero: (document.getElementById('bo-numero').value || '').trim(),
+                semBO: isSemBO,
+                motivoSemBO: isSemBO ? (document.getElementById('bo-motivo-sem-bo')?.value || '').trim() : '',
+                numero: numRaw || (isSemBO ? 'SEM B.O.' : ''),
                 data: document.getElementById('bo-data').value || '',
                 hora: document.getElementById('bo-hora').value || '',
                 emitente: (document.getElementById('bo-emitente').value || '').trim(),
@@ -12449,9 +12528,9 @@
                     <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:6px;">
                         <tr>
                             <td style="border:1px solid #000; padding:8px; width:28%; text-align:center; font-weight:bold; font-size:14px;">USINA CAMBUÍ</td>
-                            <td style="border:1px solid #000; padding:8px; text-align:center; font-weight:bold; font-size:13px;">BOLETIM INTERNO DE OCORRÊNCIA DE TRÂNSITO</td>
+                            <td style="border:1px solid #000; padding:8px; text-align:center; font-weight:bold; font-size:13px;">${bo.semBO ? 'REGISTRO DE ACIDENTE / OCORRÊNCIA (SEM B.O.)' : 'BOLETIM INTERNO DE OCORRÊNCIA DE TRÂNSITO'}</td>
                             <td style="border:1px solid #000; padding:6px 8px; width:24%; font-size:11px;">
-                                <div><strong>Nº B.O.:</strong> ${esc(bo.numero)}</div>
+                                <div><strong>${bo.semBO ? 'Status:' : 'Nº B.O.:'}</strong> ${bo.semBO ? 'SEM B.O.' : esc(bo.numero)}</div>${bo.semBO && bo.motivoSemBO ? '<div style="font-size:9.5px;"><strong>Motivo:</strong> ' + esc(bo.motivoSemBO) + '</div>' : ''}
                                 <div><strong>Data:</strong> ${esc(formatarDataParaExibicao(bo.data))}</div>
                                 <div><strong>Hora:</strong> ${esc(bo.hora)}</div>
                             </td>
