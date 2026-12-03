@@ -740,6 +740,12 @@
                                 class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700 dark:text-white text-base">
                             <option value="todos">Todos os líderes</option>
                         </select>
+                        <select id="filtro-situacao"
+                                class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#5D5CDE] dark:bg-gray-700 dark:text-white text-base">
+                            <option value="todos">Todas as situações</option>
+                            <option value="ativo">Somente Ativos</option>
+                            <option value="afastado">Somente Afastados</option>
+                        </select>
                         <span id="total-funcionarios" class="text-sm text-gray-600 dark:text-gray-400 font-medium"></span>
                         <button id="btn-novo-funcionario" 
                                 class="px-4 py-2 bg-[#5D5CDE] text-white rounded-lg hover:bg-[#4A4BC9] transition">
@@ -760,6 +766,7 @@
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Turno</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Líder</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Admissão</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Situação</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Ações</th>
                             </tr>
                         </thead>
@@ -1706,7 +1713,7 @@
 
     <!-- Modal Novo Funcionário -->
     <div id="modal-funcionario" class="modal">
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-lg w-full mx-4">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto">
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Cadastrar Funcionário</h3>
             <form id="form-funcionario" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1764,11 +1771,20 @@
                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white"
                            placeholder="Nome do líder responsável">
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Admissão</label>
-                    <input type="date" id="func-admissao"
-                           class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Opcional. Você pode informar a data.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Admissão</label>
+                        <input type="date" id="func-admissao"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Opcional. Você pode informar a data.</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Situação</label>
+                        <select id="func-situacao" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
+                            <option value="ativo">Ativo</option>
+                            <option value="afastado">Afastado</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-2">
@@ -1870,10 +1886,23 @@
                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white"
                            placeholder="Nome do líder responsável">
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Admissão</label>
-                    <input type="date" id="edit-func-admissao"
-                           class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Admissão</label>
+                        <input type="date" id="edit-func-admissao"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Situação</label>
+                        <select id="edit-func-situacao" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
+                            <option value="ativo">Ativo</option>
+                            <option value="afastado">Afastado</option>
+                            <option value="dispensado">Dispensado (Excluir colaborador)</option>
+                        </select>
+                        <p id="edit-func-dispensado-aviso" class="hidden text-xs text-red-600 dark:text-red-400 font-medium mt-1">
+                            Ao salvar como Dispensado, o colaborador será excluído do cadastro.
+                        </p>
+                    </div>
                 </div>
 
                 <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-2">
@@ -2143,6 +2172,17 @@
                 clearTimeout(timeout);
                 timeout = setTimeout(() => func.apply(context, args), delay);
             };
+        }
+
+        function normalizarSituacaoFuncionario(situacao) {
+            const s = String(situacao || '').trim().toLowerCase();
+            if (s === 'afastado') return 'afastado';
+            if (s === 'dispensado') return 'dispensado';
+            return 'ativo';
+        }
+
+        function isFuncionarioAfastado(f) {
+            return normalizarSituacaoFuncionario(f && f.situacao) === 'afastado';
         }
 
         // INSERIDO: normalizador de datas e base estática dos funcionários
@@ -2903,6 +2943,7 @@
                             frente: (prev && prev.frente) ? prev.frente : (f.frente || ''),
                             turno: (prev && prev.turno) ? prev.turno : (f.turno || ''),
                             lider: (prev && prev.lider) ? prev.lider : (f.lider || ''),
+                            situacao: normalizarSituacaoFuncionario(prev && prev.situacao ? prev.situacao : f.situacao),
                             cnhNumero: (prev && (prev.cnh_numero ?? prev.cnhNumero)) || '',
                             cnhExpedicao: (prev && (prev.cnh_expedicao ?? prev.cnhExpedicao)) || null,
                             cnhVencimento: (prev && (prev.cnh_vencimento ?? prev.cnhVencimento)) || null,
@@ -2926,6 +2967,7 @@
                                     frente: f.frente || '',
                                     turno: f.turno || '',
                                     lider: f.lider || '',
+                                    situacao: normalizarSituacaoFuncionario(f.situacao),
                                     admissao: f.admissao || '',
                                     cnh_numero: f.cnhNumero || null,
                                     cnh_expedicao: f.cnhExpedicao || null,
@@ -2956,6 +2998,7 @@
                         frente: row.frente || '',
                         turno: row.turno || '',
                         lider: row.lider || '',
+                        situacao: normalizarSituacaoFuncionario(row.situacao),
                         admissao: normalizarAdmissao(row.admissao || ''),
                         cnhNumero: row.cnh_numero ?? row.cnhNumero ?? '',
                         cnhExpedicao: row.cnh_expedicao ?? row.cnhExpedicao ?? null,
@@ -2983,13 +3026,39 @@
         }
 
         async function carregarFuncionariosLocais() {
-            funcionarios = FUNCIONARIOS_BASE.map(f => ({
-                ...f,
-                admissao: normalizarAdmissao(f.admissao),
-                frente: f.frente || '',
-                turno: f.turno || '',
-                lider: f.lider || ''
-            }));
+            let dispensadosLocais = new Set();
+            try {
+                const rawDisp = JSON.parse(localStorage.getItem('funcionariosDispensadosLocais') || '[]');
+                if (Array.isArray(rawDisp)) dispensadosLocais = new Set(rawDisp.map(x => String(x)));
+            } catch (_) {}
+
+            let overridesLocais = new Map();
+            try {
+                const rawLocal = JSON.parse(localStorage.getItem('funcionarios') || '[]');
+                if (Array.isArray(rawLocal)) {
+                    rawLocal.forEach(item => {
+                        if (item && item.cadastro != null) overridesLocais.set(String(item.cadastro), item);
+                    });
+                }
+            } catch (_) {}
+
+            funcionarios = FUNCIONARIOS_BASE
+                .filter(f => !dispensadosLocais.has(String(f.cadastro)))
+                .map(f => {
+                    const prev = overridesLocais.get(String(f.cadastro));
+                    return {
+                        ...f,
+                        admissao: normalizarAdmissao(f.admissao),
+                        frente: (prev && prev.frente) ? prev.frente : (f.frente || ''),
+                        turno: (prev && prev.turno) ? prev.turno : (f.turno || ''),
+                        lider: (prev && prev.lider) ? prev.lider : (f.lider || ''),
+                        situacao: normalizarSituacaoFuncionario(prev && prev.situacao ? prev.situacao : f.situacao),
+                        cnhNumero: (prev && prev.cnhNumero) || f.cnhNumero || '',
+                        cnhExpedicao: (prev && prev.cnhExpedicao) || f.cnhExpedicao || null,
+                        cnhVencimento: (prev && prev.cnhVencimento) || f.cnhVencimento || null,
+                        cnhFotoUrl: (prev && prev.cnhFotoUrl) || f.cnhFotoUrl || null
+                    };
+                });
             try { safeLocalStorageSetItem('funcionarios', JSON.stringify(funcionarios)); } catch (e) { console.warn('Falha ao salvar funcionarios locais no localStorage:', e); }
             carregarFuncionarios();
         }
@@ -3073,6 +3142,7 @@
                     frente: funcionario.frente || '',
                     turno: funcionario.turno || '',
                     lider: funcionario.lider || '',
+                    situacao: normalizarSituacaoFuncionario(funcionario.situacao),
                     admissao: funcionario.admissao,
                     cnh_numero: funcionario.cnhNumero || null,
                     cnh_expedicao: funcionario.cnhExpedicao || null,
@@ -6726,6 +6796,15 @@
             // Filtro de frente e turno
             document.getElementById('filtro-frente-turno').addEventListener('change', filtrarFuncionarios);
             document.getElementById('filtro-lider').addEventListener('change', filtrarFuncionarios);
+            const filtroSituacaoEl = document.getElementById('filtro-situacao');
+            if (filtroSituacaoEl) filtroSituacaoEl.addEventListener('change', filtrarFuncionarios);
+            const editSituacaoEl = document.getElementById('edit-func-situacao');
+            if (editSituacaoEl) {
+                editSituacaoEl.addEventListener('change', function() {
+                    const aviso = document.getElementById('edit-func-dispensado-aviso');
+                    if (aviso) aviso.classList.toggle('hidden', this.value !== 'dispensado');
+                });
+            }
             
             // Busca de matrícula no formulário de falta
             document.getElementById('matricula-falta').addEventListener('input', debounce(buscarFuncionario, 300));
@@ -6999,9 +7078,11 @@
             const search = document.getElementById('search-funcionarios').value.toLowerCase();
             const filtroFrenteTurno = document.getElementById('filtro-frente-turno').value;
             const filtroLider = document.getElementById('filtro-lider').value;
+            const filtroSituacao = (document.getElementById('filtro-situacao')?.value) || 'todos';
 
             return funcionarios.filter(func => {
-                const texto = `${func.cadastro} ${func.nome} ${func.cargo} ${func.descricaoLocal} ${func.frente || ''} ${func.turno || ''} ${func.lider || ''}`.toLowerCase();
+                const sit = normalizarSituacaoFuncionario(func.situacao);
+                const texto = `${func.cadastro} ${func.nome} ${func.cargo} ${func.descricaoLocal} ${func.frente || ''} ${func.turno || ''} ${func.lider || ''} ${sit}`.toLowerCase();
                 if (search && !texto.includes(search)) return false;
 
                 if (filtroFrenteTurno !== 'todos') {
@@ -7012,6 +7093,10 @@
 
                 if (filtroLider !== 'todos') {
                     if ((func.lider || '').trim() !== filtroLider) return false;
+                }
+
+                if (filtroSituacao !== 'todos' && sit !== filtroSituacao) {
+                    return false;
                 }
                 return true;
             });
@@ -7043,6 +7128,19 @@
                     <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${func.turno || '-'}</td>
                     <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${func.lider || '-'}</td>
                     <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${formatarDataParaExibicao(func.admissao)}</td>
+                    <td class="px-4 py-3 text-sm">
+                        ${(() => {
+                            const sit = normalizarSituacaoFuncionario(func.situacao);
+                            const cls = sit === 'afastado'
+                                ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-700'
+                                : 'bg-green-100 text-green-800 border-green-300 dark:bg-green-900/40 dark:text-green-200 dark:border-green-700';
+                            return `<select onchange="alterarSituacaoFuncionario('${func.cadastro}', this.value, this)" class="px-2 py-1 text-xs font-semibold border rounded-lg ${cls}">
+                                <option value="ativo" ${sit === 'ativo' ? 'selected' : ''}>Ativo</option>
+                                <option value="afastado" ${sit === 'afastado' ? 'selected' : ''}>Afastado</option>
+                                <option value="dispensado">Dispensado</option>
+                            </select>`;
+                        })()}
+                    </td>
                     <td class="px-4 py-3 text-sm">
                         <div class="flex gap-2">
                             <button onclick="consultarFaltasFuncionario('${func.cadastro}')" 
@@ -7144,6 +7242,7 @@
                 const turno = document.getElementById('func-turno').value;
                 const lider = document.getElementById('func-lider').value;
                 const admissao = document.getElementById('func-admissao').value;
+                const situacao = normalizarSituacaoFuncionario(document.getElementById('func-situacao')?.value || 'ativo');
                 
                 // Dados CNH
                 const cnhNumero = document.getElementById('func-cnh').value;
@@ -7152,8 +7251,8 @@
                 const cnhFotoInput = document.getElementById('func-cnh-foto');
                 const cnhFoto = cnhFotoInput && cnhFotoInput.files ? cnhFotoInput.files[0] : null;
 
-                // Validação Motorista
-                if (cargo && cargo.toLowerCase().includes('motorista')) {
+                // Validação Motorista (apenas para colaboradores ativos)
+                if (situacao === 'ativo' && cargo && cargo.toLowerCase().includes('motorista')) {
                     if (!cnhNumero || !cnhExpedicao || !cnhVencimento) {
                         showMessage('Para motoristas, os dados da CNH são obrigatórios!', 'error');
                         if (btnSubmit) {
@@ -7183,6 +7282,7 @@
                     turno: turno || '',
                     lider: lider || '',
                     admissao: admissao || null,
+                    situacao,
                     cnhNumero: cnhNumero || null,
                     cnhExpedicao: cnhExpedicao || null,
                     cnhVencimento: cnhVencimento || null,
@@ -7245,6 +7345,10 @@
             document.getElementById('edit-func-lider').value = funcionario.lider || '';
             
             document.getElementById('edit-func-admissao').value = funcionario.admissao || '';
+            const sitSelect = document.getElementById('edit-func-situacao');
+            if (sitSelect) sitSelect.value = normalizarSituacaoFuncionario(funcionario.situacao);
+            const dispAviso = document.getElementById('edit-func-dispensado-aviso');
+            if (dispAviso) dispAviso.classList.add('hidden');
 
             // CNH
             document.getElementById('edit-func-cnh').value = funcionario.cnhNumero || '';
@@ -7283,6 +7387,15 @@
                 const turno = document.getElementById('edit-func-turno').value;
                 const lider = document.getElementById('edit-func-lider').value;
                 const admissao = document.getElementById('edit-func-admissao').value;
+                const situacao = normalizarSituacaoFuncionario(document.getElementById('edit-func-situacao')?.value || 'ativo');
+
+                if (situacao === 'dispensado') {
+                    const funcAtual = funcionarios.find(f => f.cadastro.toString() === cadastroOriginal);
+                    const nomeExib = (nome || (funcAtual && funcAtual.nome) || '').trim();
+                    fecharModalEditarFuncionario();
+                    confirmarDispensaFuncionario(cadastroOriginal, nomeExib);
+                    return;
+                }
                 
                 // CNH
                 const cnhNumero = document.getElementById('edit-func-cnh').value;
@@ -7291,7 +7404,7 @@
                 const cnhFotoInput = document.getElementById('edit-func-cnh-foto');
                 const cnhFoto = cnhFotoInput && cnhFotoInput.files ? cnhFotoInput.files[0] : null;
 
-                if (cargo && cargo.toLowerCase().includes('motorista')) {
+                if (situacao === 'ativo' && cargo && cargo.toLowerCase().includes('motorista')) {
                     if (!cnhNumero || !cnhExpedicao || !cnhVencimento) {
                         showMessage('Para motoristas, os dados da CNH são obrigatórios!', 'error');
                         if (btnSubmit) {
@@ -7315,6 +7428,7 @@
                         frente: frente || '',
                         turno: turno || '',
                         lider: lider || '',
+                        situacao,
                         admissao: admissao || null,
                         cnhNumero: cnhNumero || null,
                         cnhExpedicao: cnhExpedicao || null,
@@ -7352,6 +7466,7 @@
                         if (funcionarioOriginal.frente !== frente) alteracoes.push(`Frente: ${funcionarioOriginal.frente || 'N/A'} → ${frente || 'N/A'}`);
                         if (funcionarioOriginal.turno !== turno) alteracoes.push(`Turno: ${funcionarioOriginal.turno || 'N/A'} → ${turno || 'N/A'}`);
                         if (funcionarioOriginal.lider !== lider) alteracoes.push(`Líder: ${funcionarioOriginal.lider || 'N/A'} → ${lider || 'N/A'}`);
+                        if (normalizarSituacaoFuncionario(funcionarioOriginal.situacao) !== situacao) alteracoes.push(`Situação: ${normalizarSituacaoFuncionario(funcionarioOriginal.situacao)} → ${situacao}`);
                         if (funcionarioOriginal.admissao !== admissao) alteracoes.push(`Admissão: ${formatarDataParaExibicao(funcionarioOriginal.admissao)} → ${formatarDataParaExibicao(admissao)}`);
                         if (funcionarioOriginal.cnhNumero !== cnhNumero) alteracoes.push(`CNH: ${funcionarioOriginal.cnhNumero || 'N/A'} → ${cnhNumero || 'N/A'}`);
                         if (funcionarioOriginal.cnhExpedicao !== cnhExpedicao) alteracoes.push(`CNH Exp: ${formatarDataParaExibicao(funcionarioOriginal.cnhExpedicao)} → ${formatarDataParaExibicao(cnhExpedicao)}`);
@@ -7388,6 +7503,119 @@
             }
         }
 
+        function atualizarRelatoriosAtivosPosAlteracao() {
+            const relContent = document.getElementById('relatorios-content');
+            const tipoRel = document.getElementById('tipo-relatorio');
+            if (relContent && relContent.classList.contains('active') && tipoRel && (tipoRel.value === 'frente_status' || tipoRel.value === 'cnh_status')) {
+                gerarRelatorio();
+            }
+        }
+
+        async function executarExclusaoFuncionario(cadastro, motivo = 'excluido') {
+            const cadStr = String(cadastro);
+            const funcionario = funcionarios.find(f => f.cadastro.toString() === cadStr);
+            if (!funcionario) return;
+
+            const sucessoDB = await excluirFuncionarioDB(cadStr);
+            if (sucessoDB || !session) {
+                const index = funcionarios.findIndex(f => f.cadastro.toString() === cadStr);
+                if (index !== -1) {
+                    funcionarios.splice(index, 1);
+                }
+
+                const faltasAntes = faltas.length;
+                faltas = faltas.filter(f => String(f.matricula) !== cadStr);
+                const faltasRemovidas = faltasAntes - faltas.length;
+
+                try {
+                    const disp = JSON.parse(localStorage.getItem('funcionariosDispensadosLocais') || '[]');
+                    if (Array.isArray(disp) && !disp.includes(cadStr)) {
+                        disp.push(cadStr);
+                        safeLocalStorageSetItem('funcionariosDispensadosLocais', JSON.stringify(disp));
+                    }
+                } catch (_) {}
+
+                safeLocalStorageSetItem('funcionarios', JSON.stringify(funcionarios));
+                safeLocalStorageSetItem('faltas', JSON.stringify(faltas));
+
+                const tituloHist = motivo === 'dispensado'
+                    ? `Funcionário dispensado e excluído: ${funcionario.nome} (Matrícula: ${cadStr})`
+                    : `Funcionário excluído: ${funcionario.nome} (Matrícula: ${cadStr})`;
+
+                adicionarRegistroHistorico(
+                    'funcionario',
+                    tituloHist,
+                    `Foram removidas ${faltasRemovidas} faltas associadas ao funcionário.`
+                );
+
+                carregarFuncionarios();
+                carregarOpcoesFrente();
+                verificarCNHVencidas();
+                atualizarDashboard();
+                atualizarRelatoriosAtivosPosAlteracao();
+                showMessage(
+                    motivo === 'dispensado'
+                        ? 'Colaborador marcado como Dispensado e excluído com sucesso!'
+                        : 'Funcionário excluído com sucesso!',
+                    'success'
+                );
+            }
+        }
+
+        function confirmarDispensaFuncionario(cadastro, nomeOpcional = '') {
+            const cadStr = String(cadastro);
+            const funcionario = funcionarios.find(f => f.cadastro.toString() === cadStr);
+            const nome = nomeOpcional || (funcionario ? funcionario.nome : `Matrícula ${cadStr}`);
+            mostrarModalConfirmacao(
+                'Dispensar e Excluir Colaborador',
+                `O colaborador ${nome} (Matrícula: ${cadStr}) foi colocado como DISPENSADO e será excluído permanentemente do sistema (junto com suas faltas). Deseja confirmar?`,
+                async () => {
+                    await executarExclusaoFuncionario(cadStr, 'dispensado');
+                }
+            );
+        }
+
+        async function alterarSituacaoFuncionario(cadastro, novaSituacao, selectEl = null) {
+            const cadStr = String(cadastro);
+            const idx = funcionarios.findIndex(f => f.cadastro.toString() === cadStr);
+            if (idx === -1) return;
+
+            const sitAnterior = normalizarSituacaoFuncionario(funcionarios[idx].situacao);
+            const sitNova = normalizarSituacaoFuncionario(novaSituacao);
+
+            if (sitNova === 'dispensado') {
+                if (selectEl) selectEl.value = sitAnterior;
+                confirmarDispensaFuncionario(cadStr, funcionarios[idx].nome);
+                return;
+            }
+
+            if (sitAnterior === sitNova) return;
+
+            const atualizado = { ...funcionarios[idx], situacao: sitNova };
+            const sucessoDB = await salvarFuncionarioDB(atualizado);
+            if (sucessoDB || !session) {
+                funcionarios[idx] = atualizado;
+                safeLocalStorageSetItem('funcionarios', JSON.stringify(funcionarios));
+                adicionarRegistroHistorico(
+                    'funcionario',
+                    `Situação alterada: ${atualizado.nome} (Matrícula: ${cadStr})`,
+                    `Situação: ${sitAnterior} → ${sitNova}`
+                );
+                carregarFuncionarios();
+                verificarCNHVencidas();
+                atualizarDashboard();
+                atualizarRelatoriosAtivosPosAlteracao();
+                showMessage(
+                    sitNova === 'afastado'
+                        ? `${atualizado.nome} marcado como Afastado (oculto dos relatórios de Frente e CNH).`
+                        : `${atualizado.nome} marcado como Ativo.`,
+                    'success'
+                );
+            } else if (selectEl) {
+                selectEl.value = sitAnterior;
+            }
+        }
+
         async function excluirFuncionario(cadastro) {
             const funcionario = funcionarios.find(f => f.cadastro.toString() === cadastro);
             if (!funcionario) return;
@@ -7396,31 +7624,7 @@
                 'Excluir Funcionário',
                 `Tem certeza que deseja excluir o funcionário ${funcionario.nome} (Matrícula: ${cadastro})? Esta ação não pode ser desfeita e também removerá todas as faltas associadas a ele.`,
                 async () => {
-                    const sucessoDB = await excluirFuncionarioDB(cadastro);
-                    
-                    if (sucessoDB || !session) {
-                        const index = funcionarios.findIndex(f => f.cadastro.toString() === cadastro);
-                        if (index !== -1) {
-                            funcionarios.splice(index, 1);
-                        }
-
-                        const faltasAntes = faltas.length;
-                        faltas = faltas.filter(f => f.matricula !== cadastro);
-                        const faltasRemovidas = faltasAntes - faltas.length;
-
-                        safeLocalStorageSetItem('funcionarios', JSON.stringify(funcionarios));
-                        safeLocalStorageSetItem('faltas', JSON.stringify(faltas));
-                        
-                        adicionarRegistroHistorico(
-                            'funcionario', 
-                            `Funcionário excluído: ${funcionario.nome} (Matrícula: ${cadastro})`,
-                            `Foram removidas ${faltasRemovidas} faltas associadas ao funcionário.`
-                        );
-                        
-                        carregarFuncionarios();
-                        verificarCNHVencidas();
-                        showMessage('Funcionário excluído com sucesso!', 'success');
-                    }
+                    await executarExclusaoFuncionario(cadastro, 'excluido');
                 }
             );
         }
@@ -8369,6 +8573,7 @@
             if (!funcionarios || !Array.isArray(funcionarios)) return;
 
             funcionarios.forEach(m => {
+                if (isFuncionarioAfastado(m)) return;
                 // Check CNH
                 if (!m.cnhNumero) {
                     // Sem CNH cadastrada
@@ -9316,7 +9521,7 @@
                     break;
                 case 'frente_status':
                     window._frenteStatusFilter = window._frenteStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
-                    let funcsFrente = [...funcionarios];
+                    let funcsFrente = funcionarios.filter(f => !isFuncionarioAfastado(f));
                     if (frenteSelecionada !== 'todas') {
                         funcsFrente = funcsFrente.filter(f => (f.frente || '').trim() === frenteSelecionada);
                     }
@@ -9328,7 +9533,7 @@
                     break;
                 case 'cnh_status':
                     window._cnhStatusFilter = window._cnhStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
-                    let motoristasBase = funcionarios.filter(f => f.cargo && f.cargo.toLowerCase().includes('motorista'));
+                    let motoristasBase = funcionarios.filter(f => !isFuncionarioAfastado(f) && f.cargo && f.cargo.toLowerCase().includes('motorista'));
                     if (frenteSelecionada !== 'todas') {
                         motoristasBase = motoristasBase.filter(m => (m.frente || '').trim() === frenteSelecionada);
                     }
@@ -9885,9 +10090,16 @@
                                                 <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">${escaparHtmlRelatorio((f.lider || '').trim() || '-')}</td>
                                                 <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">${escaparHtmlRelatorio((f.turno || '').trim() || '-')}</td>
                                                 <td class="px-3 py-2.5 text-center no-print">
-                                                    <button type="button" onclick="editarFuncionario('${f.cadastro}', false); setTimeout(() => { const el = document.getElementById('edit-func-frente'); if (el) el.focus(); }, 100);" class="px-2.5 py-1 text-xs font-semibold rounded border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition">
-                                                        <i class="fas fa-edit mr-1"></i>Editar
-                                                    </button>
+                                                    <div class="inline-flex items-center gap-1">
+                                                        <button type="button" onclick="editarFuncionario('${f.cadastro}', false); setTimeout(() => { const el = document.getElementById('edit-func-frente'); if (el) el.focus(); }, 100);" class="px-2.5 py-1 text-xs font-semibold rounded border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition">
+                                                            <i class="fas fa-edit mr-1"></i>Editar
+                                                        </button>
+                                                        <select onchange="alterarSituacaoFuncionario('${f.cadastro}', this.value, this)" class="px-1.5 py-1 text-xs font-semibold border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 dark:text-white" title="Alterar situação">
+                                                            <option value="ativo" selected>Ativo</option>
+                                                            <option value="afastado">Afastado</option>
+                                                            <option value="dispensado">Dispensado</option>
+                                                        </select>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         `;
@@ -10199,6 +10411,11 @@
                                                         <button type="button" onclick="editarFuncionario('${m.cadastro}', false); setTimeout(() => { const el = document.getElementById('edit-func-cnh'); if (el) el.focus(); }, 100);" class="px-2.5 py-1 text-xs font-semibold rounded border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition">
                                                             <i class="fas fa-edit mr-1"></i>Editar
                                                         </button>
+                                                        <select onchange="alterarSituacaoFuncionario('${m.cadastro}', this.value, this)" class="px-1.5 py-1 text-xs font-semibold border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 dark:text-white" title="Alterar situação">
+                                                            <option value="ativo" selected>Ativo</option>
+                                                            <option value="afastado">Afastado</option>
+                                                            <option value="dispensado">Dispensado</option>
+                                                        </select>
                                                     </div>
                                                 </td>
                                             </tr>
