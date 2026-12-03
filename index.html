@@ -93,6 +93,18 @@
         .dark .text-gray-500 { color: #cbd5e1 !important; }
         .dark ::placeholder { color: #94a3b8; }
         .dark td, .dark th { color: #e5e7eb; }
+        .dark #bo-visualizar-conteudo,
+        .dark #bo-visualizar-conteudo td,
+        .dark #bo-visualizar-conteudo th,
+        .dark #bo-visualizar-conteudo div,
+        .dark #bo-visualizar-conteudo p,
+        .dark #bo-visualizar-conteudo strong,
+        .dark #bo-print-sheet,
+        .dark #bo-print-sheet td,
+        .dark #bo-print-sheet th,
+        .dark #bo-print-sheet div,
+        .dark #bo-print-sheet p,
+        .dark #bo-print-sheet strong { color: #000000 !important; }
         /* Estilos da Escala */
         .grid-sticky { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
         .grid-sticky thead th { position: sticky; top: 0; background: #f8fafc; z-index: 1; }
@@ -209,6 +221,7 @@
             html, body {
                 background: #ffffff !important;
                 color: #111827 !important;
+                color-scheme: light !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -251,9 +264,25 @@
                 background-color: #f3f4f6 !important;
             }
             .dark .text-white,
-            .dark .text-gray-200,
+            .dark .text-gray-900,
+            .dark .text-gray-800,
+            .dark .text-gray-700,
+            .dark .text-gray-600,
+            .dark .text-gray-500,
+            .dark .text-gray-400,
             .dark .text-gray-300,
-            .dark .text-gray-400 {
+            .dark .text-gray-200,
+            .dark .text-gray-100,
+            .dark td,
+            .dark th,
+            .dark p,
+            .dark span,
+            .dark strong,
+            .dark h1,
+            .dark h2,
+            .dark h3,
+            .dark h4,
+            .dark label {
                 color: #111827 !important;
             }
             /* Remove limites de scroll/altura e sticky para paginar todas as linhas */
@@ -326,7 +355,8 @@
                 color: #111827 !important;
                 font-weight: bold !important;
             }
-            #escala-tabela td.bg-purple-700 {
+            #escala-tabela td.bg-purple-700,
+            #escala-tabela td.cell-folga {
                 background-color: #6b21a8 !important;
                 color: #ffffff !important;
                 font-weight: bold !important;
@@ -355,6 +385,12 @@
                 background: #ffffff !important;
                 margin: 0 !important;
                 padding: 0 !important;
+            }
+            body.printing-bo #bo-print-sheet,
+            body.printing-bo #bo-print-sheet *,
+            body.printing-bo .bo-print-page,
+            body.printing-bo .bo-print-page * {
+                color: #000000 !important;
             }
             body.printing-bo #bo-print-sheet {
                 display: block !important;
