@@ -1033,7 +1033,7 @@
                 <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Relatórios e Análises</h2>
                 <div class="mb-6">
                     <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Relatórios Rápidos</h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                         <button onclick="gerarRelatorioRapido('faltas_hoje')" 
                                 class="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition duration-200">
                             <i class="fas fa-calendar-day text-blue-500 text-xl mb-2"></i>
@@ -1067,6 +1067,13 @@
                             <i class="fas fa-sitemap text-purple-500 text-xl mb-2"></i>
                             <div class="font-medium text-purple-900 dark:text-purple-300">Cadastro de Frente</div>
                             <div class="text-sm text-purple-600 dark:text-purple-400">Com e sem frente por função</div>
+                        </button>
+
+                        <button onclick="gerarRelatorioRapido('cnh_status')" 
+                                class="p-4 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg hover:bg-orange-100 dark:hover:bg-orange-900/30 transition duration-200">
+                            <i class="fas fa-id-card text-orange-500 text-xl mb-2"></i>
+                            <div class="font-medium text-orange-900 dark:text-orange-300">CNH Motoristas</div>
+                            <div class="text-sm text-orange-600 dark:text-orange-400">Vencidas, a vencer e sem CNH</div>
                         </button>
                     </div>
                 </div>
@@ -1674,7 +1681,7 @@
 
     <!-- Modal de Edição de Funcionário -->
     <div id="modal-editar-funcionario" class="modal">
-        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-lg w-full mx-4">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto">
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Editar Funcionário</h3>
             <form id="form-editar-funcionario" class="space-y-4">
                 <input type="hidden" id="edit-func-id">
@@ -7371,7 +7378,7 @@
                         fecharModalEditarFuncionario();
                         const relContent = document.getElementById('relatorios-content');
                         const tipoRel = document.getElementById('tipo-relatorio');
-                        if (relContent && relContent.classList.contains('active') && tipoRel && tipoRel.value === 'frente_status') {
+                        if (relContent && relContent.classList.contains('active') && tipoRel && (tipoRel.value === 'frente_status' || tipoRel.value === 'cnh_status')) {
                             gerarRelatorio();
                         }
                     }
@@ -9326,104 +9333,16 @@
                     conteudoHtml = '<div id="relatorio-frente-container"></div>';
                     break;
                 case 'cnh_status':
-                    const hojeCNH = new Date();
-                    hojeCNH.setHours(0, 0, 0, 0);
-                    const trintaDiasCNH = new Date();
-                    trintaDiasCNH.setDate(hojeCNH.getDate() + 30);
-                    trintaDiasCNH.setHours(0, 0, 0, 0);
-
-                    let motoristas = funcionarios.filter(f => f.cargo && f.cargo.toLowerCase().includes('motorista'));
-
+                    window._cnhStatusFilter = window._cnhStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
+                    let motoristasBase = funcionarios.filter(f => f.cargo && f.cargo.toLowerCase().includes('motorista'));
                     if (frenteSelecionada !== 'todas') {
-                        motoristas = motoristas.filter(m => m.frente === frenteSelecionada);
+                        motoristasBase = motoristasBase.filter(m => (m.frente || '').trim() === frenteSelecionada);
                     }
                     if (liderSelecionado !== 'todos') {
-                        motoristas = motoristas.filter(m => (m.lider || '').trim() === liderSelecionado);
+                        motoristasBase = motoristasBase.filter(m => (m.lider || '').trim() === liderSelecionado);
                     }
-
-                    const semCNH = [];
-                    const vencidas = [];
-                    const aVencer = [];
-                    const regulares = [];
-
-                    motoristas.forEach(m => {
-                        if (!m.cnhNumero || !m.cnhVencimento) {
-                            semCNH.push(m);
-                        } else {
-                            const vencimento = new Date(m.cnhVencimento);
-                            vencimento.setHours(0, 0, 0, 0);
-                            
-                            if (vencimento < hojeCNH) {
-                                vencidas.push(m);
-                            } else if (vencimento <= trintaDiasCNH) {
-                                aVencer.push(m);
-                            } else {
-                                regulares.push(m);
-                            }
-                        }
-                    });
-
-                    // Função auxiliar para criar tabela
-                    const createTableCNH = (title, list, colorClass) => {
-                        if (list.length === 0) return '';
-                        return `
-                            <div class="mt-6 mb-4">
-                                <h4 class="text-lg font-bold mb-2 ${colorClass} flex items-center gap-2">
-                                    <i class="fas fa-id-card"></i> ${title} <span class="text-sm bg-gray-200 dark:bg-gray-600 px-2 py-0.5 rounded-full text-gray-700 dark:text-gray-300 ml-2">${list.length}</span>
-                                </h4>
-                                <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-                                    <table class="w-full table-auto text-sm">
-                                        <thead>
-                                            <tr class="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                                                <th class="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-300">Nome</th>
-                                                <th class="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-300">Matrícula</th>
-                                                <th class="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-300">Frente</th>
-                                                <th class="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-300">CNH</th>
-                                                <th class="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-300">Vencimento</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-700">
-                                            ${list.map(m => `
-                                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
-                                                    <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">${m.nome}</td>
-                                                    <td class="px-4 py-3 text-gray-600 dark:text-gray-300">${m.cadastro}</td>
-                                                    <td class="px-4 py-3 text-gray-600 dark:text-gray-300">${m.frente}</td>
-                                                    <td class="px-4 py-3 text-gray-600 dark:text-gray-300">${m.cnhNumero || '<span class="text-orange-500 italic">Não Inf.</span>'}</td>
-                                                    <td class="px-4 py-3 font-semibold ${colorClass}">${m.cnhVencimento ? m.cnhVencimento.split('-').reverse().join('/') : '<span class="text-orange-500 italic">N/A</span>'}</td>
-                                                </tr>
-                                            `).join('')}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        `;
-                    };
-
-                    conteudoHtml = `
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                            <div class="bg-white dark:bg-gray-700 p-4 rounded-lg shadow border-l-4 border-blue-500">
-                                <div class="text-3xl font-bold text-gray-800 dark:text-white">${motoristas.length}</div>
-                                <div class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Total Motoristas</div>
-                            </div>
-                            <div class="bg-white dark:bg-gray-700 p-4 rounded-lg shadow border-l-4 border-red-500">
-                                <div class="text-3xl font-bold text-red-600 dark:text-red-400">${vencidas.length}</div>
-                                <div class="text-sm font-medium text-red-600 dark:text-red-400 uppercase tracking-wide">Vencidas</div>
-                            </div>
-                            <div class="bg-white dark:bg-gray-700 p-4 rounded-lg shadow border-l-4 border-yellow-500">
-                                <div class="text-3xl font-bold text-yellow-600 dark:text-yellow-400">${aVencer.length}</div>
-                                <div class="text-sm font-medium text-yellow-600 dark:text-yellow-400 uppercase tracking-wide">A Vencer (30 dias)</div>
-                            </div>
-                            <div class="bg-white dark:bg-gray-700 p-4 rounded-lg shadow border-l-4 border-orange-500">
-                                <div class="text-3xl font-bold text-orange-600 dark:text-orange-400">${semCNH.length}</div>
-                                <div class="text-sm font-medium text-orange-600 dark:text-orange-400 uppercase tracking-wide">Sem Cadastro</div>
-                            </div>
-                        </div>
-                    `;
-
-                    conteudoHtml += createTableCNH('CNH Vencidas', vencidas, 'text-red-600 dark:text-red-400');
-                    conteudoHtml += createTableCNH('CNH a Vencer (Próx. 30 dias)', aVencer, 'text-yellow-600 dark:text-yellow-400');
-                    conteudoHtml += createTableCNH('Sem Cadastro de CNH', semCNH, 'text-orange-600 dark:text-orange-400');
-                    conteudoHtml += createTableCNH('Situação Regular', regulares, 'text-green-600 dark:text-green-400');
+                    window._cnhStatusBase = motoristasBase;
+                    conteudoHtml = '<div id="relatorio-cnh-container"></div>';
                     break;
                 case 'faltas_funcionario':
                     const faltasPorFunc = {};
@@ -9784,6 +9703,8 @@
 
             if (tipo === 'frente_status') {
                 renderRelatorioFrenteStatus();
+            } else if (tipo === 'cnh_status') {
+                renderRelatorioCnhStatus();
             }
             
             showMessage('Relatório gerado com sucesso!', 'success');
@@ -10058,6 +9979,325 @@
             }
         }
 
+        function classificarStatusCnhMotorista(m, hojeCNH, trintaDiasCNH) {
+            if (!m || !m.cnhNumero || !m.cnhVencimento) {
+                return { code: 'sem_cnh', label: 'Sem CNH', ordem: 1 };
+            }
+            const dataIso = String(m.cnhVencimento).split('T')[0];
+            const vencimento = new Date(dataIso + 'T00:00:00');
+            if (isNaN(vencimento.getTime())) {
+                return { code: 'sem_cnh', label: 'Sem CNH', ordem: 1 };
+            }
+            if (vencimento < hojeCNH) {
+                return { code: 'vencida', label: 'Vencida', ordem: 0 };
+            }
+            if (vencimento <= trintaDiasCNH) {
+                return { code: 'a_vencer', label: 'A Vencer (30d)', ordem: 2 };
+            }
+            return { code: 'regular', label: 'Regular', ordem: 3 };
+        }
+
+        function setFiltroStatusCnh(status) {
+            window._cnhStatusFilter = window._cnhStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
+            window._cnhStatusFilter.status = status;
+            renderRelatorioCnhStatus();
+        }
+
+        function setFiltroFuncaoCnh(funcao) {
+            window._cnhStatusFilter = window._cnhStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
+            window._cnhStatusFilter.funcao = funcao;
+            renderRelatorioCnhStatus();
+        }
+
+        function setFiltroBuscaCnh(busca) {
+            window._cnhStatusFilter = window._cnhStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
+            window._cnhStatusFilter.busca = busca;
+            renderRelatorioCnhStatus();
+        }
+
+        function renderRelatorioCnhStatus() {
+            const container = document.getElementById('relatorio-cnh-container');
+            if (!container) return;
+
+            const estavaBuscando = !!(document.activeElement && document.activeElement.id === 'rel-cnh-busca');
+            const listaBase = Array.isArray(window._cnhStatusBase) ? window._cnhStatusBase : [];
+            const state = window._cnhStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
+
+            const hojeCNH = new Date();
+            hojeCNH.setHours(0, 0, 0, 0);
+            const trintaDiasCNH = new Date(hojeCNH);
+            trintaDiasCNH.setDate(hojeCNH.getDate() + 30);
+
+            const enriquecidos = listaBase.map(m => {
+                const st = classificarStatusCnhMotorista(m, hojeCNH, trintaDiasCNH);
+                return { ...m, _cnhStatus: st };
+            });
+
+            const totalGeral = enriquecidos.length;
+            const totalVencidas = enriquecidos.filter(m => m._cnhStatus.code === 'vencida').length;
+            const totalSemCnh = enriquecidos.filter(m => m._cnhStatus.code === 'sem_cnh').length;
+            const totalAVencer = enriquecidos.filter(m => m._cnhStatus.code === 'a_vencer').length;
+            const totalRegulares = enriquecidos.filter(m => m._cnhStatus.code === 'regular').length;
+            const pctRegulares = totalGeral > 0 ? Math.round((totalRegulares / totalGeral) * 100) : 0;
+
+            const resumoFuncoesMap = new Map();
+            enriquecidos.forEach(m => {
+                const funcao = (m.cargo || 'SEM FUNÇÃO').trim();
+                if (!resumoFuncoesMap.has(funcao)) {
+                    resumoFuncoesMap.set(funcao, { funcao, total: 0, semCnh: 0, vencidas: 0, aVencer: 0, regulares: 0 });
+                }
+                const item = resumoFuncoesMap.get(funcao);
+                item.total++;
+                if (m._cnhStatus.code === 'sem_cnh') item.semCnh++;
+                else if (m._cnhStatus.code === 'vencida') item.vencidas++;
+                else if (m._cnhStatus.code === 'a_vencer') item.aVencer++;
+                else item.regulares++;
+            });
+
+            const resumoFuncoes = Array.from(resumoFuncoesMap.values())
+                .sort((a, b) => a.funcao.localeCompare(b.funcao));
+
+            const buscaNorm = (state.busca || '').trim().toLowerCase();
+            const filtrados = enriquecidos.filter(m => {
+                if (state.status !== 'todos' && m._cnhStatus.code !== state.status) return false;
+                const funcao = (m.cargo || 'SEM FUNÇÃO').trim();
+                if (state.funcao !== 'todas' && funcao !== state.funcao) return false;
+                if (buscaNorm) {
+                    const texto = `${m.cadastro} ${m.nome} ${funcao} ${m.cnhNumero || ''} ${m.frente || ''} ${m.descricaoLocal || ''} ${m.lider || ''}`.toLowerCase();
+                    if (!texto.includes(buscaNorm)) return false;
+                }
+                return true;
+            });
+
+            const gruposMap = new Map();
+            filtrados.forEach(m => {
+                const funcao = (m.cargo || 'SEM FUNÇÃO').trim();
+                if (!gruposMap.has(funcao)) gruposMap.set(funcao, []);
+                gruposMap.get(funcao).push(m);
+            });
+
+            const grupos = Array.from(gruposMap.entries())
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([funcao, itens]) => {
+                    itens.sort((a, b) => {
+                        if (a._cnhStatus.ordem !== b._cnhStatus.ordem) return a._cnhStatus.ordem - b._cnhStatus.ordem;
+                        return String(a.nome || '').localeCompare(String(b.nome || ''));
+                    });
+                    return {
+                        funcao,
+                        itens,
+                        vencidas: itens.filter(m => m._cnhStatus.code === 'vencida').length,
+                        semCnh: itens.filter(m => m._cnhStatus.code === 'sem_cnh').length,
+                        aVencer: itens.filter(m => m._cnhStatus.code === 'a_vencer').length,
+                        regulares: itens.filter(m => m._cnhStatus.code === 'regular').length
+                    };
+                });
+
+            window._relatorioCnhExportRows = grupos.flatMap(g =>
+                g.itens.map(m => ({
+                    funcao: g.funcao,
+                    matricula: m.cadastro,
+                    nome: m.nome || '',
+                    frente: (m.frente || '').trim() || '-',
+                    cnhNumero: m.cnhNumero || 'Não informada',
+                    cnhExpedicao: m.cnhExpedicao ? formatarDataParaExibicao(String(m.cnhExpedicao).split('T')[0]) : '-',
+                    cnhVencimento: m.cnhVencimento ? formatarDataParaExibicao(String(m.cnhVencimento).split('T')[0]) : '-',
+                    status: m._cnhStatus.label,
+                    lider: (m.lider || '').trim() || '-'
+                }))
+            );
+
+            const btnBase = 'px-3 py-2 rounded-lg text-sm font-medium transition border';
+            const btnAtivo = (cond) => cond
+                ? 'bg-[#5D5CDE] text-white border-[#5D5CDE]'
+                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700';
+
+            const resumoHtml = resumoFuncoes.map(r => {
+                const pendentes = r.semCnh + r.vencidas;
+                const pct = r.total > 0 ? Math.round((r.regulares / r.total) * 100) : 0;
+                const ativo = state.funcao === r.funcao;
+                return `
+                    <tr onclick="setFiltroFuncaoCnh('${escaparHtmlRelatorio(ativo ? 'todas' : r.funcao)}')" class="cursor-pointer border-b border-gray-200 dark:border-gray-600 ${ativo ? 'bg-indigo-50 dark:bg-indigo-900/30' : 'hover:bg-gray-50 dark:hover:bg-gray-600/50'} transition-colors">
+                        <td class="px-3 py-2 font-medium text-gray-900 dark:text-white">${escaparHtmlRelatorio(r.funcao)}</td>
+                        <td class="px-3 py-2 text-center font-semibold text-gray-800 dark:text-gray-200">${r.total}</td>
+                        <td class="px-3 py-2 text-center font-semibold ${r.vencidas > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}">${r.vencidas}</td>
+                        <td class="px-3 py-2 text-center font-semibold ${r.semCnh > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-gray-400'}">${r.semCnh}</td>
+                        <td class="px-3 py-2 text-center font-semibold ${r.aVencer > 0 ? 'text-yellow-600 dark:text-yellow-400' : 'text-gray-400'}">${r.aVencer}</td>
+                        <td class="px-3 py-2 text-center font-semibold text-green-600 dark:text-green-400">${r.regulares}</td>
+                        <td class="px-3 py-2 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${pendentes === 0 ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'}">
+                                ${pct}% regular
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const badgeStatusCnh = (code, label) => {
+                if (code === 'vencida') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300"><i class="fas fa-times-circle"></i> ${label}</span>`;
+                if (code === 'sem_cnh') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300"><i class="fas fa-exclamation-circle"></i> ${label}</span>`;
+                if (code === 'a_vencer') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300"><i class="fas fa-clock"></i> ${label}</span>`;
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300"><i class="fas fa-check-circle"></i> ${label}</span>`;
+            };
+
+            const gruposHtml = grupos.length === 0
+                ? '<div class="p-8 text-center text-gray-500 dark:text-gray-300 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg">Nenhum motorista encontrado com os filtros selecionados.</div>'
+                : grupos.map(g => `
+                    <div class="mt-6 rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden bg-white dark:bg-gray-800 shadow-sm">
+                        <div class="px-4 py-3 bg-gray-100 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-600 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-id-card text-[#5D5CDE]"></i>
+                                <h4 class="font-bold text-gray-900 dark:text-white text-base">${escaparHtmlRelatorio(g.funcao)}</h4>
+                                <span class="text-xs px-2 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold">${g.itens.length} mot.</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                                ${g.vencidas > 0 ? `<span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300">Vencidas: ${g.vencidas}</span>` : ''}
+                                ${g.semCnh > 0 ? `<span class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">Sem CNH: ${g.semCnh}</span>` : ''}
+                                ${g.aVencer > 0 ? `<span class="px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300">A vencer: ${g.aVencer}</span>` : ''}
+                                <span class="px-2.5 py-1 rounded-full bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">Regulares: ${g.regulares}</span>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full table-auto text-sm">
+                                <thead>
+                                    <tr class="bg-gray-50 dark:bg-gray-700/70 text-gray-700 dark:text-gray-200 border-b border-gray-200 dark:border-gray-600">
+                                        <th class="px-3 py-2.5 text-left font-semibold">Matrícula</th>
+                                        <th class="px-3 py-2.5 text-left font-semibold">Nome</th>
+                                        <th class="px-3 py-2.5 text-left font-semibold">Frente</th>
+                                        <th class="px-3 py-2.5 text-left font-semibold">Número CNH</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold">Expedição</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold">Vencimento</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold">Status</th>
+                                        <th class="px-3 py-2.5 text-left font-semibold">Líder</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                                    ${g.itens.map(m => {
+                                        const st = m._cnhStatus;
+                                        const rowBg = st.code === 'vencida'
+                                            ? 'bg-red-50/40 dark:bg-red-900/10 hover:bg-red-50 dark:hover:bg-red-900/20'
+                                            : (st.code === 'sem_cnh'
+                                                ? 'bg-orange-50/40 dark:bg-orange-900/10 hover:bg-orange-50 dark:hover:bg-orange-900/20'
+                                                : 'hover:bg-gray-50 dark:hover:bg-gray-700/40');
+                                        const expFmt = m.cnhExpedicao ? formatarDataParaExibicao(String(m.cnhExpedicao).split('T')[0]) : '-';
+                                        const vencFmt = m.cnhVencimento ? formatarDataParaExibicao(String(m.cnhVencimento).split('T')[0]) : '<span class="text-orange-600 dark:text-orange-400 italic">N/A</span>';
+                                        const vencCls = st.code === 'vencida'
+                                            ? 'text-red-600 dark:text-red-400 font-bold'
+                                            : (st.code === 'a_vencer'
+                                                ? 'text-yellow-700 dark:text-yellow-400 font-bold'
+                                                : (st.code === 'regular' ? 'text-green-700 dark:text-green-300 font-semibold' : ''));
+                                        return `
+                                            <tr class="${rowBg} transition-colors">
+                                                <td class="px-3 py-2.5 font-mono text-gray-700 dark:text-gray-300">${m.cadastro}</td>
+                                                <td class="px-3 py-2.5 font-medium text-gray-900 dark:text-white">${escaparHtmlRelatorio(m.nome)}</td>
+                                                <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">${escaparHtmlRelatorio((m.frente || '').trim() || '-')}</td>
+                                                <td class="px-3 py-2.5 font-mono ${m.cnhNumero ? 'text-gray-800 dark:text-gray-200' : 'text-orange-600 dark:text-orange-400 italic'}">
+                                                    ${m.cnhNumero ? escaparHtmlRelatorio(m.cnhNumero) : 'Não informada'}
+                                                </td>
+                                                <td class="px-3 py-2.5 text-center text-gray-600 dark:text-gray-300">${expFmt}</td>
+                                                <td class="px-3 py-2.5 text-center ${vencCls}">${vencFmt}</td>
+                                                <td class="px-3 py-2.5 text-center">${badgeStatusCnh(st.code, st.label)}</td>
+                                                <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">${escaparHtmlRelatorio((m.lider || '').trim() || '-')}</td>
+                                                <td class="px-3 py-2.5 text-center">
+                                                    <div class="inline-flex items-center gap-1">
+                                                        ${m.cnhFotoUrl ? `<button type="button" onclick="window.open('${escaparHtmlRelatorio(m.cnhFotoUrl)}', '_blank')" class="px-2 py-1 text-xs font-semibold rounded border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition" title="Ver foto CNH"><i class="fas fa-eye"></i></button>` : ''}
+                                                        <button type="button" onclick="editarFuncionario('${m.cadastro}', false); setTimeout(() => { const el = document.getElementById('edit-func-cnh'); if (el) el.focus(); }, 100);" class="px-2.5 py-1 text-xs font-semibold rounded border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition">
+                                                            <i class="fas fa-edit mr-1"></i>Editar
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `).join('');
+
+            container.innerHTML = `
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg shadow-sm border-l-4 border-blue-500">
+                        <div class="text-3xl font-bold text-gray-900 dark:text-white">${totalGeral}</div>
+                        <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mt-1">Total Motoristas</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg shadow-sm border-l-4 border-red-500">
+                        <div class="text-3xl font-bold text-red-600 dark:text-red-400">${totalVencidas}</div>
+                        <div class="text-xs font-semibold text-red-700 dark:text-red-400 uppercase tracking-wide mt-1">Vencidas</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg shadow-sm border-l-4 border-orange-500">
+                        <div class="text-3xl font-bold text-orange-600 dark:text-orange-400">${totalSemCnh}</div>
+                        <div class="text-xs font-semibold text-orange-700 dark:text-orange-400 uppercase tracking-wide mt-1">Sem CNH</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg shadow-sm border-l-4 border-yellow-500">
+                        <div class="text-3xl font-bold text-yellow-600 dark:text-yellow-400">${totalAVencer}</div>
+                        <div class="text-xs font-semibold text-yellow-700 dark:text-yellow-400 uppercase tracking-wide mt-1">A Vencer (30d)</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg shadow-sm border-l-4 border-green-500 col-span-2 lg:col-span-1">
+                        <div class="text-3xl font-bold text-green-600 dark:text-green-400">${totalRegulares} <span class="text-base font-medium">(${pctRegulares}%)</span></div>
+                        <div class="text-xs font-semibold text-green-700 dark:text-green-400 uppercase tracking-wide mt-1">Regulares</div>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 mb-6 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="setFiltroStatusCnh('todos')" class="${btnBase} ${btnAtivo(state.status === 'todos')}">Todos (${totalGeral})</button>
+                        <button type="button" onclick="setFiltroStatusCnh('sem_cnh')" class="${btnBase} ${btnAtivo(state.status === 'sem_cnh')}">Sem CNH (${totalSemCnh})</button>
+                        <button type="button" onclick="setFiltroStatusCnh('vencida')" class="${btnBase} ${btnAtivo(state.status === 'vencida')}">Vencidas (${totalVencidas})</button>
+                        <button type="button" onclick="setFiltroStatusCnh('a_vencer')" class="${btnBase} ${btnAtivo(state.status === 'a_vencer')}">A Vencer (${totalAVencer})</button>
+                        <button type="button" onclick="setFiltroStatusCnh('regular')" class="${btnBase} ${btnAtivo(state.status === 'regular')}">Regulares (${totalRegulares})</button>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2 flex-1 xl:max-w-xl">
+                        <select id="rel-cnh-funcao-select" onchange="setFiltroFuncaoCnh(this.value)" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 dark:text-white">
+                            <option value="todas" ${state.funcao === 'todas' ? 'selected' : ''}>Todas as Funções (${resumoFuncoes.length})</option>
+                            ${resumoFuncoes.map(r => `<option value="${escaparHtmlRelatorio(r.funcao)}" ${state.funcao === r.funcao ? 'selected' : ''}>${escaparHtmlRelatorio(r.funcao)} (${r.total})</option>`).join('')}
+                        </select>
+                        <input type="text" id="rel-cnh-busca" value="${escaparHtmlRelatorio(state.busca)}" oninput="setFiltroBuscaCnh(this.value)" placeholder="Buscar nome, matrícula, CNH ou frente..." class="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 dark:text-white">
+                    </div>
+                </div>
+
+                <div class="mb-6 rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden bg-white dark:bg-gray-800">
+                    <div class="px-4 py-2.5 bg-gray-100 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-600 flex items-center justify-between">
+                        <h4 class="font-bold text-sm text-gray-800 dark:text-white uppercase tracking-wide">Resumo por Função (clique na linha para filtrar)</h4>
+                        ${state.funcao !== 'todas' ? '<button type="button" onclick="setFiltroFuncaoCnh(\'todas\')" class="text-xs font-semibold text-[#5D5CDE] hover:underline">Mostrar todas as funções</button>' : ''}
+                    </div>
+                    <div class="overflow-x-auto max-h-64 overflow-y-auto">
+                        <table class="w-full table-auto text-sm">
+                            <thead class="sticky top-0 bg-gray-50 dark:bg-gray-700">
+                                <tr class="border-b border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200">
+                                    <th class="px-3 py-2 text-left font-semibold">Função</th>
+                                    <th class="px-3 py-2 text-center font-semibold">Total</th>
+                                    <th class="px-3 py-2 text-center font-semibold">Vencidas</th>
+                                    <th class="px-3 py-2 text-center font-semibold">Sem CNH</th>
+                                    <th class="px-3 py-2 text-center font-semibold">A Vencer</th>
+                                    <th class="px-3 py-2 text-center font-semibold">Regulares</th>
+                                    <th class="px-3 py-2 text-center font-semibold">Situação</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${resumoHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="text-sm text-gray-600 dark:text-gray-300 mb-2">
+                    Exibindo <strong>${filtrados.length}</strong> motorista(s) em <strong>${grupos.length}</strong> função(ões).
+                </div>
+                ${gruposHtml}
+            `;
+
+            if (estavaBuscando) {
+                const inputBusca = document.getElementById('rel-cnh-busca');
+                if (inputBusca) {
+                    inputBusca.focus();
+                    const len = inputBusca.value.length;
+                    inputBusca.setSelectionRange(len, len);
+                }
+            }
+        }
+
         function getTipoRelatorioLabel(tipo) {
             const tipos = {
                 'faltas_geral': 'Faltas - Visão Geral',
@@ -10094,8 +10334,9 @@
                     titulo = 'Relatório de Atestados - Mês atual';
                     break;
                 case 'frente_status':
+                case 'cnh_status':
                     const selTipo = document.getElementById('tipo-relatorio');
-                    if (selTipo) selTipo.value = 'frente_status';
+                    if (selTipo) selTipo.value = tipo;
                     gerarRelatorio();
                     return;
                 case 'banco_horas_mes':
@@ -10292,6 +10533,23 @@
                 const a = document.createElement('a');
                 a.href = url;
                 a.download = 'relatorio_frente_por_funcao.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                return;
+            }
+            if (tipoAtual === 'cnh_status' && Array.isArray(window._relatorioCnhExportRows) && window._relatorioCnhExportRows.length > 0) {
+                const header = ['Função', 'Matrícula', 'Nome', 'Frente', 'Número CNH', 'Expedição', 'Vencimento', 'Status CNH', 'Líder'];
+                const linhas = [header].concat(window._relatorioCnhExportRows.map(r => [
+                    r.funcao, r.matricula, r.nome, r.frente, r.cnhNumero, r.cnhExpedicao, r.cnhVencimento, r.status, r.lider
+                ]));
+                const csv = linhas.map(cols => cols.map(c => '"' + String(c || '').replace(/"/g, '""') + '"').join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'relatorio_cnh_motoristas_por_funcao.csv';
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
