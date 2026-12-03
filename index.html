@@ -10221,6 +10221,77 @@
             renderRelatorioCnhStatus();
         }
 
+        async function copiarTextoAreaTransferencia(texto) {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                try {
+                    await navigator.clipboard.writeText(texto);
+                    return true;
+                } catch (_) {}
+            }
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = texto;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                ta.style.top = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                ta.setSelectionRange(0, ta.value.length);
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                return !!ok;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        async function copiarSemCnhPorFuncao(funcaoEspecifica = null, btnEl = null) {
+            const lista = Array.isArray(window._relatorioCnhSemCnhLista) ? window._relatorioCnhSemCnhLista : [];
+            const itensFiltrados = funcaoEspecifica
+                ? lista.filter(m => (m.cargo || 'SEM FUNÇÃO').trim() === funcaoEspecifica)
+                : lista;
+
+            if (itensFiltrados.length === 0) {
+                showMessage('Não há motoristas sem CNH para copiar com os filtros atuais.', 'info');
+                return;
+            }
+
+            const porFuncao = new Map();
+            itensFiltrados.forEach(m => {
+                const funcao = (m.cargo || 'SEM FUNÇÃO').trim();
+                if (!porFuncao.has(funcao)) porFuncao.set(funcao, []);
+                porFuncao.get(funcao).push(m);
+            });
+
+            const linhas = [`MOTORISTAS SEM CNH CADASTRADA (Total: ${itensFiltrados.length})`];
+            Array.from(porFuncao.entries())
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .forEach(([funcao, motList]) => {
+                    motList.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || '')));
+                    linhas.push('');
+                    linhas.push(`*${funcao} (${motList.length}):*`);
+                    motList.forEach(m => {
+                        linhas.push(`- ${(m.nome || '').trim()} (${m.cadastro})`);
+                    });
+                });
+
+            const textoFinal = linhas.join('\n');
+            window._ultimoTextoCopiadoSemCnh = textoFinal;
+            const copiado = await copiarTextoAreaTransferencia(textoFinal);
+
+            if (copiado) {
+                showMessage(`Lista de ${itensFiltrados.length} motorista(s) sem CNH copiada (separada por função)!`, 'success');
+                if (btnEl) {
+                    const originalHtml = btnEl.innerHTML;
+                    btnEl.innerHTML = '<i class="fas fa-check mr-1.5"></i>Copiado!';
+                    setTimeout(() => { btnEl.innerHTML = originalHtml; }, 2000);
+                }
+            } else {
+                showMessage('Não foi possível copiar automaticamente. Verifique a permissão da área de transferência.', 'error');
+            }
+        }
+
         function renderRelatorioCnhStatus() {
             const container = document.getElementById('relatorio-cnh-container');
             if (!container) return;
@@ -10274,6 +10345,18 @@
                 }
                 return true;
             });
+
+            const semCnhParaCopiar = enriquecidos.filter(m => {
+                if (m._cnhStatus.code !== 'sem_cnh') return false;
+                const funcao = (m.cargo || 'SEM FUNÇÃO').trim();
+                if (state.funcao !== 'todas' && funcao !== state.funcao) return false;
+                if (buscaNorm) {
+                    const texto = `${m.cadastro} ${m.nome} ${funcao} ${m.cnhNumero || ''} ${m.frente || ''} ${m.descricaoLocal || ''} ${m.lider || ''}`.toLowerCase();
+                    if (!texto.includes(buscaNorm)) return false;
+                }
+                return true;
+            });
+            window._relatorioCnhSemCnhLista = semCnhParaCopiar;
 
             const gruposMap = new Map();
             filtrados.forEach(m => {
@@ -10359,6 +10442,7 @@
                             <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
                                 ${g.vencidas > 0 ? `<span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300">Vencidas: ${g.vencidas}</span>` : ''}
                                 ${g.semCnh > 0 ? `<span class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">Sem CNH: ${g.semCnh}</span>` : ''}
+                                ${g.semCnh > 0 ? `<button type="button" onclick="copiarSemCnhPorFuncao('${escaparHtmlRelatorio(g.funcao)}', this)" class="no-print px-2.5 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white transition inline-flex items-center gap-1" title="Copiar nomes sem CNH desta função"><i class="fas fa-copy"></i><span>Copiar Sem CNH</span></button>` : ''}
                                 ${g.aVencer > 0 ? `<span class="px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300">A vencer: ${g.aVencer}</span>` : ''}
                                 <span class="px-2.5 py-1 rounded-full bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">Regulares: ${g.regulares}</span>
                             </div>
@@ -10458,6 +10542,10 @@
                         <button type="button" onclick="setFiltroStatusCnh('vencida')" class="${btnBase} ${btnAtivo(state.status === 'vencida')}">Vencidas (${totalVencidas})</button>
                         <button type="button" onclick="setFiltroStatusCnh('a_vencer')" class="${btnBase} ${btnAtivo(state.status === 'a_vencer')}">A Vencer (${totalAVencer})</button>
                         <button type="button" onclick="setFiltroStatusCnh('regular')" class="${btnBase} ${btnAtivo(state.status === 'regular')}">Regulares (${totalRegulares})</button>
+                        <button type="button" id="btn-copiar-sem-cnh" onclick="copiarSemCnhPorFuncao(null, this)" class="px-3 py-2 rounded-lg text-sm font-semibold transition bg-orange-600 hover:bg-orange-700 text-white inline-flex items-center gap-1.5" title="Copiar todos os motoristas sem CNH separados por função">
+                            <i class="fas fa-copy"></i>
+                            <span>Copiar Sem CNH (${semCnhParaCopiar.length})</span>
+                        </button>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2 flex-1 xl:max-w-xl">
                         <select id="rel-cnh-funcao-select" onchange="setFiltroFuncaoCnh(this.value)" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 dark:text-white">
