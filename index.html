@@ -1033,7 +1033,7 @@
                 <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Relatórios e Análises</h2>
                 <div class="mb-6">
                     <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Relatórios Rápidos</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         <button onclick="gerarRelatorioRapido('faltas_hoje')" 
                                 class="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition duration-200">
                             <i class="fas fa-calendar-day text-blue-500 text-xl mb-2"></i>
@@ -1061,6 +1061,13 @@
                             <div class="font-medium text-yellow-900 dark:text-yellow-300">Atestados do Mês</div>
                             <div class="text-sm text-yellow-600 dark:text-yellow-400">Atestados deste mês</div>
                         </button>
+
+                        <button onclick="gerarRelatorioRapido('frente_status')" 
+                                class="p-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 transition duration-200">
+                            <i class="fas fa-sitemap text-purple-500 text-xl mb-2"></i>
+                            <div class="font-medium text-purple-900 dark:text-purple-300">Cadastro de Frente</div>
+                            <div class="text-sm text-purple-600 dark:text-purple-400">Com e sem frente por função</div>
+                        </button>
                     </div>
                 </div>
                 
@@ -1078,6 +1085,7 @@
                             <option value="atestados">Atestados Médicos</option>
                             <option value="ferias">Férias</option>
                             <option value="banco_horas">Banco de Horas</option>
+                            <option value="frente_status">Status de Frente por Função</option>
                             <option value="cnh_status">Status CNH Motoristas</option>
                             <option value="comparativo">Comparativo Mensal</option>
                         </select>
@@ -7220,9 +7228,9 @@
             }
         }
 
-        function editarFuncionario(cadastro) {
-            showTab('funcionarios');
-            const funcionario = funcionarios.find(f => f.cadastro.toString() === cadastro);
+        function editarFuncionario(cadastro, trocarAba = true) {
+            if (trocarAba) showTab('funcionarios');
+            const funcionario = funcionarios.find(f => f.cadastro.toString() === String(cadastro));
             if (!funcionario) return;
 
             document.getElementById('edit-func-id').value = funcionario.cadastro;
@@ -7357,9 +7365,15 @@
                         }
                         
                         carregarFuncionarios();
+                        carregarOpcoesFrente();
                         verificarCNHVencidas();
                         showMessage('Funcionário alterado com sucesso!', 'success');
                         fecharModalEditarFuncionario();
+                        const relContent = document.getElementById('relatorios-content');
+                        const tipoRel = document.getElementById('tipo-relatorio');
+                        if (relContent && relContent.classList.contains('active') && tipoRel && tipoRel.value === 'frente_status') {
+                            gerarRelatorio();
+                        }
                     }
                 }
             } catch (error) {
@@ -9210,13 +9224,14 @@
             const frenteSelecionada = document.getElementById('filtro-frente-relatorio').value;
             const liderSelecionado = document.getElementById('filtro-lider-relatorio').value;
             
-            if ((!dataInicialStr || !dataFinalStr) && tipo !== 'cnh_status') {
+            const semPeriodo = tipo === 'cnh_status' || tipo === 'frente_status';
+            if ((!dataInicialStr || !dataFinalStr) && !semPeriodo) {
                 showMessage('Selecione o período para gerar o relatório!', 'error');
                 return;
             }
 
             let dataInicial, dataFinal;
-            if (tipo !== 'cnh_status') {
+            if (!semPeriodo) {
                 dataInicial = new Date(dataInicialStr + '-01T00:00:00');
                 dataFinal = new Date(dataFinalStr + '-01T00:00:00');
                 dataFinal.setMonth(dataFinal.getMonth() + 1);
@@ -9224,7 +9239,7 @@
             }
 
             let faltasNoPeriodo = [];
-            if (tipo !== 'cnh_status') {
+            if (!semPeriodo) {
                 faltasNoPeriodo = faltas.filter(f => {
                     const dataFalta = new Date(f.data + 'T12:00:00');
                     return dataFalta >= dataInicial && dataFalta <= dataFinal;
@@ -9297,6 +9312,18 @@
                             </table>
                         </div>
                     `;
+                    break;
+                case 'frente_status':
+                    window._frenteStatusFilter = window._frenteStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
+                    let funcsFrente = [...funcionarios];
+                    if (frenteSelecionada !== 'todas') {
+                        funcsFrente = funcsFrente.filter(f => (f.frente || '').trim() === frenteSelecionada);
+                    }
+                    if (liderSelecionado !== 'todos') {
+                        funcsFrente = funcsFrente.filter(f => (f.lider || '').trim() === liderSelecionado);
+                    }
+                    window._frenteStatusBase = funcsFrente;
+                    conteudoHtml = '<div id="relatorio-frente-container"></div>';
                     break;
                 case 'cnh_status':
                     const hojeCNH = new Date();
@@ -9754,8 +9781,281 @@
             document.getElementById('titulo-relatorio').textContent = tituloRelatorio;
             document.getElementById('conteudo-relatorio').innerHTML = conteudoHtml;
             document.getElementById('area-relatorio').classList.remove('hidden');
+
+            if (tipo === 'frente_status') {
+                renderRelatorioFrenteStatus();
+            }
             
             showMessage('Relatório gerado com sucesso!', 'success');
+        }
+
+        function escaparHtmlRelatorio(valor) {
+            return String(valor || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function setFiltroStatusFrente(status) {
+            window._frenteStatusFilter = window._frenteStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
+            window._frenteStatusFilter.status = status;
+            renderRelatorioFrenteStatus();
+        }
+
+        function setFiltroFuncaoFrente(funcao) {
+            window._frenteStatusFilter = window._frenteStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
+            window._frenteStatusFilter.funcao = funcao;
+            renderRelatorioFrenteStatus();
+        }
+
+        function setFiltroBuscaFrente(busca) {
+            window._frenteStatusFilter = window._frenteStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
+            window._frenteStatusFilter.busca = busca;
+            renderRelatorioFrenteStatus();
+        }
+
+        function renderRelatorioFrenteStatus() {
+            const container = document.getElementById('relatorio-frente-container');
+            if (!container) return;
+
+            const estavaBuscando = !!(document.activeElement && document.activeElement.id === 'rel-frente-busca');
+
+            const listaBase = Array.isArray(window._frenteStatusBase) ? window._frenteStatusBase : funcionarios;
+            const state = window._frenteStatusFilter || { status: 'todos', funcao: 'todas', busca: '' };
+            const temFrente = (f) => !!(f && f.frente && String(f.frente).trim() !== '');
+
+            const totalGeral = listaBase.length;
+            const totalComFrente = listaBase.filter(temFrente).length;
+            const totalSemFrente = totalGeral - totalComFrente;
+            const pctCom = totalGeral > 0 ? Math.round((totalComFrente / totalGeral) * 100) : 0;
+            const pctSem = totalGeral > 0 ? Math.round((totalSemFrente / totalGeral) * 100) : 0;
+
+            // Agrupa base inteira por função para o resumo e select de funções
+            const resumoFuncoesMap = new Map();
+            listaBase.forEach(f => {
+                const funcao = (f.cargo || 'SEM FUNÇÃO').trim();
+                if (!resumoFuncoesMap.has(funcao)) {
+                    resumoFuncoesMap.set(funcao, { funcao, total: 0, comFrente: 0, semFrente: 0 });
+                }
+                const item = resumoFuncoesMap.get(funcao);
+                item.total++;
+                if (temFrente(f)) item.comFrente++;
+                else item.semFrente++;
+            });
+
+            const resumoFuncoes = Array.from(resumoFuncoesMap.values())
+                .sort((a, b) => a.funcao.localeCompare(b.funcao));
+
+            // Aplica filtros interativos
+            const buscaNorm = (state.busca || '').trim().toLowerCase();
+            const filtrados = listaBase.filter(f => {
+                const com = temFrente(f);
+                if (state.status === 'com_frente' && !com) return false;
+                if (state.status === 'sem_frente' && com) return false;
+                const funcao = (f.cargo || 'SEM FUNÇÃO').trim();
+                if (state.funcao !== 'todas' && funcao !== state.funcao) return false;
+                if (buscaNorm) {
+                    const texto = `${f.cadastro} ${f.nome} ${funcao} ${f.frente || ''} ${f.descricaoLocal || ''} ${f.lider || ''}`.toLowerCase();
+                    if (!texto.includes(buscaNorm)) return false;
+                }
+                return true;
+            });
+
+            // Agrupa filtrados por função e ordena: Sem Frente primeiro dentro de cada função
+            const gruposMap = new Map();
+            filtrados.forEach(f => {
+                const funcao = (f.cargo || 'SEM FUNÇÃO').trim();
+                if (!gruposMap.has(funcao)) gruposMap.set(funcao, []);
+                gruposMap.get(funcao).push(f);
+            });
+
+            const grupos = Array.from(gruposMap.entries())
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([funcao, itens]) => {
+                    itens.sort((a, b) => {
+                        const aTem = temFrente(a) ? 1 : 0;
+                        const bTem = temFrente(b) ? 1 : 0;
+                        if (aTem !== bTem) return aTem - bTem; // Sem frente primeiro
+                        return String(a.nome || '').localeCompare(String(b.nome || ''));
+                    });
+                    const comFrente = itens.filter(temFrente).length;
+                    const semFrente = itens.length - comFrente;
+                    return { funcao, itens, comFrente, semFrente };
+                });
+
+            // Guarda linhas visíveis para exportação CSV
+            window._relatorioFrenteExportRows = grupos.flatMap(g =>
+                g.itens.map(f => ({
+                    funcao: g.funcao,
+                    matricula: f.cadastro,
+                    nome: f.nome || '',
+                    setor: f.descricaoLocal || '-',
+                    frente: temFrente(f) ? String(f.frente).trim() : 'SEM FRENTE',
+                    status: temFrente(f) ? 'Com Frente' : 'Sem Frente',
+                    lider: (f.lider || '').trim() || '-',
+                    turno: (f.turno || '').trim() || '-'
+                }))
+            );
+
+            const btnBase = 'px-3 py-2 rounded-lg text-sm font-medium transition border';
+            const btnAtivo = (cond) => cond
+                ? 'bg-[#5D5CDE] text-white border-[#5D5CDE]'
+                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700';
+
+            const resumoHtml = resumoFuncoes.map(r => {
+                const pct = r.total > 0 ? Math.round((r.comFrente / r.total) * 100) : 0;
+                const ativo = state.funcao === r.funcao;
+                return `
+                    <tr onclick="setFiltroFuncaoFrente('${escaparHtmlRelatorio(ativo ? 'todas' : r.funcao)}')" class="cursor-pointer border-b border-gray-200 dark:border-gray-600 ${ativo ? 'bg-indigo-50 dark:bg-indigo-900/30' : 'hover:bg-gray-50 dark:hover:bg-gray-600/50'} transition-colors">
+                        <td class="px-3 py-2 font-medium text-gray-900 dark:text-white">${escaparHtmlRelatorio(r.funcao)}</td>
+                        <td class="px-3 py-2 text-center font-semibold text-gray-800 dark:text-gray-200">${r.total}</td>
+                        <td class="px-3 py-2 text-center font-semibold text-green-600 dark:text-green-400">${r.comFrente}</td>
+                        <td class="px-3 py-2 text-center font-semibold ${r.semFrente > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}">${r.semFrente}</td>
+                        <td class="px-3 py-2 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${r.semFrente === 0 ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'}">
+                                ${pct}% cadastrado
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const gruposHtml = grupos.length === 0
+                ? '<div class="p-8 text-center text-gray-500 dark:text-gray-300 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg">Nenhum funcionário encontrado com os filtros selecionados.</div>'
+                : grupos.map(g => `
+                    <div class="mt-6 rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden bg-white dark:bg-gray-800 shadow-sm">
+                        <div class="px-4 py-3 bg-gray-100 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-600 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-briefcase text-[#5D5CDE]"></i>
+                                <h4 class="font-bold text-gray-900 dark:text-white text-base">${escaparHtmlRelatorio(g.funcao)}</h4>
+                                <span class="text-xs px-2 py-0.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold">${g.itens.length} func.</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs font-semibold">
+                                <span class="px-2.5 py-1 rounded-full bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">Com frente: ${g.comFrente}</span>
+                                <span class="px-2.5 py-1 rounded-full ${g.semFrente > 0 ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300' : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300'}">Sem frente: ${g.semFrente}</span>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full table-auto text-sm">
+                                <thead>
+                                    <tr class="bg-gray-50 dark:bg-gray-700/70 text-gray-700 dark:text-gray-200 border-b border-gray-200 dark:border-gray-600">
+                                        <th class="px-3 py-2.5 text-left font-semibold">Matrícula</th>
+                                        <th class="px-3 py-2.5 text-left font-semibold">Nome</th>
+                                        <th class="px-3 py-2.5 text-left font-semibold">Setor / Local</th>
+                                        <th class="px-3 py-2.5 text-left font-semibold">Frente</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold">Status</th>
+                                        <th class="px-3 py-2.5 text-left font-semibold">Líder</th>
+                                        <th class="px-3 py-2.5 text-left font-semibold">Turno</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                                    ${g.itens.map(f => {
+                                        const com = temFrente(f);
+                                        const frenteTxt = com ? String(f.frente).trim() : '';
+                                        return `
+                                            <tr class="${com ? 'hover:bg-gray-50 dark:hover:bg-gray-700/40' : 'bg-red-50/40 dark:bg-red-900/10 hover:bg-red-50 dark:hover:bg-red-900/20'} transition-colors">
+                                                <td class="px-3 py-2.5 font-mono text-gray-700 dark:text-gray-300">${f.cadastro}</td>
+                                                <td class="px-3 py-2.5 font-medium text-gray-900 dark:text-white">${escaparHtmlRelatorio(f.nome)}</td>
+                                                <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">${escaparHtmlRelatorio(f.descricaoLocal || '-')}</td>
+                                                <td class="px-3 py-2.5 font-semibold ${com ? 'text-green-700 dark:text-green-300' : 'text-red-600 dark:text-red-400 italic'}">
+                                                    ${com ? escaparHtmlRelatorio(frenteTxt) : 'Não cadastrada'}
+                                                </td>
+                                                <td class="px-3 py-2.5 text-center">
+                                                    ${com
+                                                        ? '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300"><i class="fas fa-check-circle"></i> Cadastrada</span>'
+                                                        : '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300"><i class="fas fa-exclamation-circle"></i> Sem frente</span>'}
+                                                </td>
+                                                <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">${escaparHtmlRelatorio((f.lider || '').trim() || '-')}</td>
+                                                <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">${escaparHtmlRelatorio((f.turno || '').trim() || '-')}</td>
+                                                <td class="px-3 py-2.5 text-center">
+                                                    <button type="button" onclick="editarFuncionario('${f.cadastro}', false); setTimeout(() => { const el = document.getElementById('edit-func-frente'); if (el) el.focus(); }, 100);" class="px-2.5 py-1 text-xs font-semibold rounded border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition">
+                                                        <i class="fas fa-edit mr-1"></i>Editar
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `).join('');
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg shadow-sm border-l-4 border-blue-500">
+                        <div class="text-3xl font-bold text-gray-900 dark:text-white">${totalGeral}</div>
+                        <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mt-1">Total de Funcionários</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg shadow-sm border-l-4 border-green-500">
+                        <div class="text-3xl font-bold text-green-600 dark:text-green-400">${totalComFrente} <span class="text-base font-medium">(${pctCom}%)</span></div>
+                        <div class="text-xs font-semibold text-green-700 dark:text-green-400 uppercase tracking-wide mt-1">Com Frente Cadastrada</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg shadow-sm border-l-4 border-red-500">
+                        <div class="text-3xl font-bold text-red-600 dark:text-red-400">${totalSemFrente} <span class="text-base font-medium">(${pctSem}%)</span></div>
+                        <div class="text-xs font-semibold text-red-700 dark:text-red-400 uppercase tracking-wide mt-1">Sem Frente Cadastrada</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg shadow-sm border-l-4 border-purple-500">
+                        <div class="text-3xl font-bold text-purple-600 dark:text-purple-400">${resumoFuncoes.length}</div>
+                        <div class="text-xs font-semibold text-purple-700 dark:text-purple-400 uppercase tracking-wide mt-1">Funções (Cargos)</div>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="setFiltroStatusFrente('todos')" class="${btnBase} ${btnAtivo(state.status === 'todos')}">Todos (${totalGeral})</button>
+                        <button type="button" onclick="setFiltroStatusFrente('sem_frente')" class="${btnBase} ${btnAtivo(state.status === 'sem_frente')}">Sem Frente (${totalSemFrente})</button>
+                        <button type="button" onclick="setFiltroStatusFrente('com_frente')" class="${btnBase} ${btnAtivo(state.status === 'com_frente')}">Com Frente (${totalComFrente})</button>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2 flex-1 lg:max-w-xl">
+                        <select id="rel-frente-funcao-select" onchange="setFiltroFuncaoFrente(this.value)" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 dark:text-white">
+                            <option value="todas" ${state.funcao === 'todas' ? 'selected' : ''}>Todas as Funções (${resumoFuncoes.length})</option>
+                            ${resumoFuncoes.map(r => `<option value="${escaparHtmlRelatorio(r.funcao)}" ${state.funcao === r.funcao ? 'selected' : ''}>${escaparHtmlRelatorio(r.funcao)} (${r.semFrente} sem frente / ${r.total})</option>`).join('')}
+                        </select>
+                        <input type="text" id="rel-frente-busca" value="${escaparHtmlRelatorio(state.busca)}" oninput="setFiltroBuscaFrente(this.value)" placeholder="Buscar nome, matrícula ou frente..." class="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 dark:text-white">
+                    </div>
+                </div>
+
+                <div class="mb-6 rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden bg-white dark:bg-gray-800">
+                    <div class="px-4 py-2.5 bg-gray-100 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-600 flex items-center justify-between">
+                        <h4 class="font-bold text-sm text-gray-800 dark:text-white uppercase tracking-wide">Resumo por Função (clique na linha para filtrar)</h4>
+                        ${state.funcao !== 'todas' ? '<button type="button" onclick="setFiltroFuncaoFrente(\'todas\')" class="text-xs font-semibold text-[#5D5CDE] hover:underline">Mostrar todas as funções</button>' : ''}
+                    </div>
+                    <div class="overflow-x-auto max-h-64 overflow-y-auto">
+                        <table class="w-full table-auto text-sm">
+                            <thead class="sticky top-0 bg-gray-50 dark:bg-gray-700">
+                                <tr class="border-b border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-200">
+                                    <th class="px-3 py-2 text-left font-semibold">Função</th>
+                                    <th class="px-3 py-2 text-center font-semibold">Total</th>
+                                    <th class="px-3 py-2 text-center font-semibold">Com Frente</th>
+                                    <th class="px-3 py-2 text-center font-semibold">Sem Frente</th>
+                                    <th class="px-3 py-2 text-center font-semibold">Situação</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${resumoHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="text-sm text-gray-600 dark:text-gray-300 mb-2">
+                    Exibindo <strong>${filtrados.length}</strong> funcionário(s) em <strong>${grupos.length}</strong> função(ões).
+                </div>
+                ${gruposHtml}
+            `;
+
+            // Mantém foco no campo de busca se o usuário estiver digitando nele
+            if (estavaBuscando) {
+                const inputBusca = document.getElementById('rel-frente-busca');
+                if (inputBusca) {
+                    inputBusca.focus();
+                    const len = inputBusca.value.length;
+                    inputBusca.setSelectionRange(len, len);
+                }
+            }
         }
 
         function getTipoRelatorioLabel(tipo) {
@@ -9767,6 +10067,7 @@
                 'faltas_frente': 'Faltas por Frente',
                 'atestados': 'Atestados Médicos',
                 'ferias': 'Férias',
+                'frente_status': 'Status de Frente por Função',
                 'cnh_status': 'Status CNH Motoristas',
                 'comparativo': 'Comparativo Mensal'
             };
@@ -9792,6 +10093,11 @@
                     dataFinalDate = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
                     titulo = 'Relatório de Atestados - Mês atual';
                     break;
+                case 'frente_status':
+                    const selTipo = document.getElementById('tipo-relatorio');
+                    if (selTipo) selTipo.value = 'frente_status';
+                    gerarRelatorio();
+                    return;
                 case 'banco_horas_mes':
                     dataInicialDate = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
                     dataFinalDate = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
@@ -9974,6 +10280,24 @@
         }
 
         function exportarRelatorioCSV() {
+            const tipoAtual = document.getElementById('tipo-relatorio')?.value;
+            if (tipoAtual === 'frente_status' && Array.isArray(window._relatorioFrenteExportRows) && window._relatorioFrenteExportRows.length > 0) {
+                const header = ['Função', 'Matrícula', 'Nome', 'Setor / Local', 'Frente', 'Status', 'Líder', 'Turno'];
+                const linhas = [header].concat(window._relatorioFrenteExportRows.map(r => [
+                    r.funcao, r.matricula, r.nome, r.setor, r.frente, r.status, r.lider, r.turno
+                ]));
+                const csv = linhas.map(cols => cols.map(c => '"' + String(c || '').replace(/"/g, '""') + '"').join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'relatorio_frente_por_funcao.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                return;
+            }
             const area = document.getElementById('conteudo-relatorio');
             const table = area.querySelector('table');
             if (!table) { showMessage('Nenhuma tabela encontrada no relatório.', 'error'); return; }
