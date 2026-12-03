@@ -1501,6 +1501,9 @@
                         <button type="button" id="btn-acidente-sem-bo" onclick="abrirModalBO(null, null, true)" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
                             <i class="fas fa-car-crash mr-1.5"></i>Acidente Sem B.O.
                         </button>
+                        <button type="button" id="btn-ler-foto-bo" onclick="abrirModalBOComLeitorFoto()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
+                            <i class="fas fa-camera mr-1.5"></i>Ler Foto / PDF do B.O.
+                        </button>
                         <button type="button" onclick="abrirModalPunicao()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
                             <i class="fas fa-gavel mr-1.5"></i>Nova Punição
                         </button>
@@ -2259,6 +2262,60 @@
             <form id="form-bo" onsubmit="salvarBOForm(event)" class="space-y-6">
                 <input type="hidden" id="bo-id">
                 <datalist id="priv-funcionarios-datalist"></datalist>
+
+                <!-- Leitor Inteligente de Foto / PDF do B.O. (OCR) -->
+                <div id="bo-ocr-panel" class="p-4 rounded-lg border-2 border-dashed border-indigo-300 dark:border-indigo-700 bg-indigo-50/70 dark:bg-indigo-900/20 space-y-3">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                        <div>
+                            <h4 class="text-sm font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-2">
+                                <i class="fas fa-magic"></i> Leitor Automático de B.O. por Foto ou PDF (OCR)
+                            </h4>
+                            <p class="text-xs text-indigo-700/90 dark:text-indigo-300/80 mt-0.5">
+                                Envie a foto (ou PDF) do B.O. escrito à mão ou impresso. O sistema lê o texto, reconhece os dados e preenche o formulário para salvar online.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label for="bo-ocr-file-input" class="cursor-pointer inline-flex items-center px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                <i class="fas fa-camera mr-1.5"></i>Selecionar Foto / PDF
+                            </label>
+                            <input type="file" id="bo-ocr-file-input" accept="image/*,.pdf,application/pdf" multiple onchange="lerFotoOuPdfBO(this)" class="hidden">
+                            <label class="inline-flex items-center gap-1.5 text-xs text-indigo-900 dark:text-indigo-200 cursor-pointer">
+                                <input type="checkbox" id="bo-ocr-anexar-foto" checked class="rounded text-indigo-600">
+                                Anexar foto ao B.O.
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Progresso OCR -->
+                    <div id="bo-ocr-progress-wrap" class="hidden space-y-1.5">
+                        <div class="flex items-center justify-between text-xs font-medium text-indigo-800 dark:text-indigo-200">
+                            <span id="bo-ocr-status">Preparando leitura...</span>
+                            <span id="bo-ocr-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-indigo-200 dark:bg-indigo-800 rounded-full h-2 overflow-hidden">
+                            <div id="bo-ocr-progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Resumo e Texto Reconhecido -->
+                    <div id="bo-ocr-resultado-wrap" class="hidden space-y-2 pt-1">
+                        <div id="bo-ocr-badges" class="flex flex-wrap gap-1.5 text-xs"></div>
+                        <details class="bg-white dark:bg-gray-800 border border-indigo-200 dark:border-indigo-700 rounded-lg p-2.5">
+                            <summary class="text-xs font-semibold text-indigo-700 dark:text-indigo-300 cursor-pointer select-none">
+                                Ver / Editar texto lido pelo OCR (caso queira corrigir letra manuscrita e reaplicar)
+                            </summary>
+                            <div class="mt-2 space-y-2">
+                                <textarea id="bo-ocr-texto-bruto" rows="5" placeholder="Texto reconhecido aparecerá aqui..."
+                                          class="w-full px-2.5 py-2 border border-gray-300 dark:border-gray-600 rounded text-xs font-mono dark:bg-gray-900 dark:text-gray-100"></textarea>
+                                <div class="flex justify-end gap-2">
+                                    <button type="button" onclick="reaplicarTextoOCRNoBO()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold">
+                                        <i class="fas fa-sync-alt mr-1"></i>Reaplicar Texto nos Campos
+                                    </button>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                </div>
 
                 <!-- Cabeçalho do B.O. / Acidente -->
                 <div class="p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 space-y-4">
@@ -12344,6 +12401,7 @@
             document.getElementById('bo-desc-comissao').checked = !!(bo && bo.descontarComissao);
             document.getElementById('bo-desc-salario').checked = !!(bo && bo.descontarSalario);
 
+            resetarPainelOCRBO();
             if (bo && Array.isArray(bo.fotos)) boFotosEdicao = [...bo.fotos];
             renderPreviewFotosBO();
             if (modal) modal.classList.add('active');
@@ -13139,6 +13197,523 @@
                 showMessage('Colaborador salvo na lista privada!', 'success');
             } catch (err) {
                 showMessage('Erro ao salvar colaborador problema: ' + (err && err.message ? err.message : String(err)), 'error');
+            }
+        }
+
+        // ===== LEITOR INTELIGENTE DE FOTO / PDF DO B.O. (OCR) =====
+        function resetarPainelOCRBO() {
+            const input = document.getElementById('bo-ocr-file-input');
+            const progWrap = document.getElementById('bo-ocr-progress-wrap');
+            const resWrap = document.getElementById('bo-ocr-resultado-wrap');
+            const badges = document.getElementById('bo-ocr-badges');
+            const txt = document.getElementById('bo-ocr-texto-bruto');
+            const bar = document.getElementById('bo-ocr-progress-bar');
+            const pct = document.getElementById('bo-ocr-percent');
+            const st = document.getElementById('bo-ocr-status');
+            if (input) input.value = '';
+            if (progWrap) progWrap.classList.add('hidden');
+            if (resWrap) resWrap.classList.add('hidden');
+            if (badges) badges.innerHTML = '';
+            if (txt) txt.value = '';
+            if (bar) bar.style.width = '0%';
+            if (pct) pct.textContent = '0%';
+            if (st) st.textContent = '';
+        }
+
+        function abrirModalBOComLeitorFoto() {
+            abrirModalBO();
+            const panel = document.getElementById('bo-ocr-panel');
+            if (panel && typeof panel.scrollIntoView === 'function') {
+                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            const fileInput = document.getElementById('bo-ocr-file-input');
+            if (fileInput) {
+                setTimeout(() => fileInput.click(), 180);
+            }
+        }
+
+        function atualizarProgressoOCRBO(statusTxt, percent) {
+            const progWrap = document.getElementById('bo-ocr-progress-wrap');
+            const st = document.getElementById('bo-ocr-status');
+            const bar = document.getElementById('bo-ocr-progress-bar');
+            const pct = document.getElementById('bo-ocr-percent');
+            if (progWrap) progWrap.classList.remove('hidden');
+            const p = Math.max(0, Math.min(100, Math.round(percent || 0)));
+            if (st && statusTxt) st.textContent = statusTxt;
+            if (bar) bar.style.width = p + '%';
+            if (pct) pct.textContent = p + '%';
+        }
+
+        async function preprocessarImagemParaOCR(imgSrc) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onerror = reject;
+                img.onload = () => {
+                    const maxDim = 1800;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        const r = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * r);
+                        h = Math.round(h * r);
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    // Melhora contraste em papel e escrita manual (tons de cinza + contraste)
+                    try {
+                        const imgData = ctx.getImageData(0, 0, w, h);
+                        const d = imgData.data;
+                        const contrast = 1.45;
+                        const intercept = 128 * (1 - contrast);
+                        for (let i = 0; i < d.length; i += 4) {
+                            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                            let v = gray * contrast + intercept;
+                            if (v < 0) v = 0;
+                            if (v > 255) v = 255;
+                            d[i] = v;
+                            d[i + 1] = v;
+                            d[i + 2] = v;
+                        }
+                        ctx.putImageData(imgData, 0, 0);
+                    } catch (_) {}
+
+                    resolve(canvas);
+                };
+                img.src = imgSrc;
+            });
+        }
+
+        async function comprimirImagemAnexoBO(imgSrc) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onerror = reject;
+                img.onload = () => {
+                    const maxDim = 900;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        const r = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * r);
+                        h = Math.round(h * r);
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL('image/jpeg', 0.75));
+                };
+                img.src = imgSrc;
+            });
+        }
+
+        function normalizarTextoOCR(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase();
+        }
+
+        function extrairDadosTextoBO(textoBruto) {
+            const raw = String(textoBruto || '').replace(/\r/g, '');
+            const linhas = raw.split('\n').map(l => l.trim()).filter(Boolean);
+            const norm = normalizarTextoOCR(raw);
+            const resultado = {
+                numero: '',
+                data: '',
+                hora: '',
+                emitente: '',
+                naturezas: [],
+                envolvidos: [],
+                equipamentos: [],
+                pavimento: '',
+                condicoesLocal: '',
+                localOcorrencia: '',
+                gravidade: '',
+                danos: '',
+                causa: '',
+                descricao: '',
+                punicaoTexto: '',
+                parecerComissao: '',
+                valorReal: '',
+                responsavelOrcamento: '',
+                valorDebitar: '',
+                parcelas: '',
+                descontarComissao: false,
+                descontarSalario: false,
+                semBO: false
+            };
+
+            // 1. Sem B.O. explícito
+            if (/\bsem\s*b\.?\s*o\.?\b/i.test(raw)) {
+                resultado.semBO = true;
+            }
+
+            // 2. Nº B.O.
+            const mNum = raw.match(/(?:N[º°o\.]*\s*B\.?\s*O\.?|B\.?\s*O\.?\s*N[º°o\.]*)\s*[:\-]?\s*([0-9]{1,5}(?:\/[0-9]{2,4})?)/i);
+            if (mNum && mNum[1]) {
+                resultado.numero = mNum[1].trim();
+            }
+
+            // 3. Data (DD/MM/YYYY ou DD/MM/YY)
+            const mData = raw.match(/(?:Data\s*[:\-]?\s*)?(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{2,4})/i);
+            if (mData) {
+                const dd = mData[1];
+                const mm = mData[2];
+                let yyyy = mData[3];
+                if (yyyy.length === 2) yyyy = '20' + yyyy;
+                const mmNum = parseInt(mm, 10);
+                const ddNum = parseInt(dd, 10);
+                if (mmNum >= 1 && mmNum <= 12 && ddNum >= 1 && ddNum <= 31) {
+                    resultado.data = `${yyyy}-${mm}-${dd}`;
+                }
+            }
+
+            // 4. Hora (HH:MM ou HHhMM)
+            const mHora = raw.match(/(?:Hora\s*[:\-]?\s*)?\b([01]?\d|2[0-3])[:h]([0-5]\d)\b/i);
+            if (mHora) {
+                resultado.hora = `${mHora[1].padStart(2, '0')}:${mHora[2]}`;
+            }
+
+            // 5. Emitente
+            const mEmit = raw.match(/(?:Nome\s*)?Emitente\s*[:\-]?\s*([^\n]{3,60})/i);
+            if (mEmit && mEmit[1]) {
+                resultado.emitente = mEmit[1].replace(/^(?:\:|\-|\s)+/, '').split(/(?:FUNCION[AÁ]RIOS|EQUIPAMENTOS|Data|Hora)/i)[0].trim();
+            }
+
+            // 6. Natureza do B.O.
+            const naturezaSectionMatch = raw.match(/Natureza[^\n]*/i);
+            const natContext = naturezaSectionMatch ? naturezaSectionMatch[0] : raw.slice(0, 600);
+            if (/(?:[xX✓✔■]|\(x\)|\[x\])\s*Danos|Danos\s*(?:[xX✓✔■]|\(x\)|\[x\])/i.test(natContext)) resultado.naturezas.push('Danos');
+            if (/(?:[xX✓✔■]|\(x\)|\[x\])\s*Perda|Perda\s*(?:[xX✓✔■]|\(x\)|\[x\])/i.test(natContext)) resultado.naturezas.push('Perda');
+            if (/(?:[xX✓✔■]|\(x\)|\[x\])\s*Furtos?|Furtos?\s*(?:[xX✓✔■]|\(x\)|\[x\])/i.test(natContext)) resultado.naturezas.push('Furtos');
+            if (/(?:[xX✓✔■]|\(x\)|\[x\])\s*Outros|Outros\s*(?:[xX✓✔■]|\(x\)|\[x\])/i.test(natContext)) resultado.naturezas.push('Outros');
+
+            // 7. Funcionários Envolvidos: busca matrículas (ex: 6 dígitos) e compara com o cadastro oficial
+            const listaFuncs = Array.isArray(funcionarios) ? funcionarios : [];
+            const matsEncontradas = new Set();
+            const matMatches = raw.match(/\b\d{5,7}\b/g) || [];
+            matMatches.forEach(numStr => {
+                const f = listaFuncs.find(x => String(x.cadastro || '').trim() === numStr);
+                if (f && !matsEncontradas.has(String(f.cadastro))) {
+                    matsEncontradas.add(String(f.cadastro));
+                    resultado.envolvidos.push({
+                        registro: String(f.cadastro || ''),
+                        nome: f.nome || '',
+                        funcao: f.cargo || '',
+                        debito: ''
+                    });
+                }
+            });
+
+            // Caso o OCR não tenha lido a matrícula mas leu o nome completo/parcial do colaborador
+            if (resultado.envolvidos.length === 0 && listaFuncs.length > 0) {
+                for (const f of listaFuncs) {
+                    const nomeNorm = normalizarTextoOCR(f.nome || '');
+                    const partes = nomeNorm.split(/\s+/).filter(p => p.length >= 4);
+                    if (partes.length >= 2) {
+                        const acertos = partes.filter(p => norm.includes(p)).length;
+                        if (acertos >= Math.min(3, partes.length) && !matsEncontradas.has(String(f.cadastro))) {
+                            matsEncontradas.add(String(f.cadastro));
+                            resultado.envolvidos.push({
+                                registro: String(f.cadastro || ''),
+                                nome: f.nome || '',
+                                funcao: f.cargo || '',
+                                debito: ''
+                            });
+                            if (resultado.envolvidos.length >= 5) break;
+                        }
+                    }
+                }
+            }
+
+            // 8. Equipamentos / Frotas
+            const frotasEncontradas = new Set();
+            const frotaMatches = [...raw.matchAll(/(?:Frota\s*[:\-#]?\s*|\b[FMV]-?)(\d{2,5})\b/gi)];
+            frotaMatches.forEach(m => {
+                const token = (m[0] || '').replace(/^Frota\s*[:\-#]?\s*/i, '').trim();
+                if (token && !frotasEncontradas.has(token) && !matsEncontradas.has(token)) {
+                    frotasEncontradas.add(token);
+                    const linhaIdx = linhas.findIndex(l => l.includes(token));
+                    const linhaTxt = linhaIdx >= 0 ? linhas[linhaIdx] : '';
+                    let locCod = '';
+                    for (const loc of BO_LOCAIS_LEGENDA) {
+                        const nomeLoc = normalizarTextoOCR(loc.label.replace(/^\d+\s*-\s*/, ''));
+                        if (nomeLoc.length >= 3 && normalizarTextoOCR(linhaTxt).includes(nomeLoc)) {
+                            locCod = loc.codigo;
+                            break;
+                        }
+                    }
+                    const descLimpa = linhaTxt
+                        .replace(token, '')
+                        .replace(/Frota\s*[:\-#]*/i, '')
+                        .replace(/Local\s*[:\-]?.*$/i, '')
+                        .replace(/^[:\-\s]+/, '')
+                        .slice(0, 60)
+                        .trim();
+                    resultado.equipamentos.push({
+                        frota: token,
+                        descricao: descLimpa,
+                        localCodigo: locCod
+                    });
+                }
+            });
+
+            // 9. Campos textuais do formulário Usina Cambuí
+            const extrairEntre = (regexInicio, stops) => {
+                const m = raw.match(regexInicio);
+                if (!m) return '';
+                const start = m.index + m[0].length;
+                let trecho = raw.slice(start);
+                let minIdx = trecho.length;
+                for (const stRegex of stops) {
+                    const sm = trecho.match(stRegex);
+                    if (sm && sm.index < minIdx) minIdx = sm.index;
+                }
+                return trecho.slice(0, minIdx).replace(/^[\s:\-]+/, '').trim();
+            };
+
+            const stopsGerais = [
+                /\n\s*(?:TIPO DE PAVIMENTO|CONDI[ÇC][ÕO]ES DO LOCAL|Local da Ocorr[eê]ncia|GRAVIDADE|Danos Causados|Causa\s*[\/]?\s*Conseq|Descri[çc][ãa]o da Ocorr|PUNI[ÇC][ÃA]O DISCIPLINAR|CROQUI|ESPA[ÇC]O PARA USO|Parecer Comiss|RESSARCIMENTO|Valor Real do Dano|Respons[áa]vel or[çc]amento|Valor a D[eé]bitar|N[\.º°o]*\s*Parcelas|Descontar|RECONHECIMENTO)/i
+            ];
+
+            resultado.pavimento = extrairEntre(/TIPO DE PAVIMENTO\s*[:\-]?/i, [/CONDI[ÇC][ÕO]ES DO LOCAL/i, ...stopsGerais]).split('\n')[0].trim();
+            resultado.condicoesLocal = extrairEntre(/CONDI[ÇC][ÕO]ES DO LOCAL\s*[:\-]?/i, stopsGerais).split('\n')[0].trim();
+            resultado.localOcorrencia = extrairEntre(/Local da Ocorr[eê]ncia\s*[:\-]?/i, stopsGerais).split('\n')[0].trim();
+            resultado.danos = extrairEntre(/Danos Causados\s*[:\-]?/i, stopsGerais);
+            resultado.causa = extrairEntre(/Causa\s*[\/]?\s*Conseq[uü][eê]ncia(?: da Quebra)?\s*[:\-]?/i, stopsGerais);
+            resultado.descricao = extrairEntre(/Descri[çc][ãa]o da Ocorr[eê]ncia\s*[:\-]?/i, stopsGerais);
+            resultado.punicaoTexto = extrairEntre(/PUNI[ÇC][ÃA]O DISCIPLINAR\s*[:\-]?/i, stopsGerais);
+            resultado.parecerComissao = extrairEntre(/Parecer Comiss[ãa]o[^\n:]*[:\-]?/i, stopsGerais);
+
+            // Gravidade
+            if (/(?:[xX✓✔■]|\(x\)|\[x\])\s*Grande|Grande\s*(?:[xX✓✔■]|\(x\)|\[x\])/i.test(raw)) resultado.gravidade = 'Grande';
+            else if (/(?:[xX✓✔■]|\(x\)|\[x\])\s*M[eé]dia|M[eé]dia\s*(?:[xX✓✔■]|\(x\)|\[x\])/i.test(raw)) resultado.gravidade = 'Média';
+            else if (/(?:[xX✓✔■]|\(x\)|\[x\])\s*Pequena|Pequena\s*(?:[xX✓✔■]|\(x\)|\[x\])/i.test(raw)) resultado.gravidade = 'Pequena';
+
+            // Valores Financeiros
+            const parseValor = (vStr) => {
+                if (!vStr) return '';
+                const cleaned = vStr.replace(/\./g, '').replace(',', '.').replace(/[^0-9.]/g, '');
+                const num = parseFloat(cleaned);
+                return isFinite(num) ? String(num) : '';
+            };
+            const mValReal = raw.match(/Valor Real do Dano\s*[:\-]?\s*(?:R\$)?\s*([\d\.,]+)/i);
+            if (mValReal) resultado.valorReal = parseValor(mValReal[1]);
+            const mValDeb = raw.match(/Valor a D[eé]bitar\s*(?:R\$)?\s*[:\-]?\s*(?:R\$)?\s*([\d\.,]+)/i);
+            if (mValDeb) resultado.valorDebitar = parseValor(mValDeb[1]);
+            const mParc = raw.match(/N[\.º°o]*\s*Parcelas\s*[:\-]?\s*(\d{1,2})/i);
+            if (mParc) resultado.parcelas = mParc[1];
+            const mRespOrc = raw.match(/Respons[áa]vel or[çc]amento\s*[:\-]?\s*([^\n]{2,50})/i);
+            if (mRespOrc) resultado.responsavelOrcamento = mRespOrc[1].split(/Valor/i)[0].trim();
+
+            if (/Descontar[^\n]*(?:[xX✓✔■]|\(x\)|\[x\])\s*Comiss[ãa]o/i.test(raw)) resultado.descontarComissao = true;
+            if (/Descontar[^\n]*(?:[xX✓✔■]|\(x\)|\[x\])\s*Sal[áa]rio/i.test(raw)) resultado.descontarSalario = true;
+
+            // Se não encontrou descrição específica mas tem texto manuscrito/OCR relevante, preenche descrição
+            if (!resultado.descricao && raw.trim().length > 15) {
+                resultado.descricao = raw.trim();
+            }
+
+            return resultado;
+        }
+
+        function aplicarDadosExtraidosNoFormBO(dados) {
+            if (!dados) return [];
+            const reconhecidos = [];
+
+            if (dados.semBO) {
+                const semCb = document.getElementById('bo-sem-bo');
+                if (semCb) { semCb.checked = true; alternarModoSemBO(); }
+                reconhecidos.push('Modo Sem B.O.');
+            }
+            if (dados.numero) {
+                document.getElementById('bo-numero').value = dados.numero;
+                reconhecidos.push(`Nº B.O. (${dados.numero})`);
+            }
+            if (dados.data) {
+                document.getElementById('bo-data').value = dados.data;
+                reconhecidos.push(`Data (${formatarDataParaExibicao(dados.data)})`);
+            }
+            if (dados.hora) {
+                document.getElementById('bo-hora').value = dados.hora;
+                reconhecidos.push(`Hora (${dados.hora})`);
+            }
+            if (dados.emitente) {
+                document.getElementById('bo-emitente').value = dados.emitente;
+                reconhecidos.push('Emitente');
+            }
+            if (Array.isArray(dados.naturezas) && dados.naturezas.length > 0) {
+                document.querySelectorAll('input[name="bo-natureza"]').forEach(cb => {
+                    if (dados.naturezas.includes(cb.value)) cb.checked = true;
+                });
+                reconhecidos.push('Natureza');
+            }
+            if (Array.isArray(dados.envolvidos) && dados.envolvidos.length > 0) {
+                dados.envolvidos.slice(0, 5).forEach((env, idx) => {
+                    const rEl = document.getElementById(`bo-env-reg-${idx}`);
+                    const nEl = document.getElementById(`bo-env-nome-${idx}`);
+                    const fEl = document.getElementById(`bo-env-func-${idx}`);
+                    if (rEl && env.registro) rEl.value = env.registro;
+                    if (nEl && env.nome) nEl.value = env.nome;
+                    if (fEl && env.funcao) fEl.value = env.funcao;
+                });
+                reconhecidos.push(`${Math.min(5, dados.envolvidos.length)} Colaborador(es)`);
+            }
+            if (Array.isArray(dados.equipamentos) && dados.equipamentos.length > 0) {
+                dados.equipamentos.slice(0, 5).forEach((eq, idx) => {
+                    const frEl = document.getElementById(`bo-eq-frota-${idx}`);
+                    const dEl = document.getElementById(`bo-eq-desc-${idx}`);
+                    const lEl = document.getElementById(`bo-eq-local-${idx}`);
+                    if (frEl && eq.frota) frEl.value = eq.frota;
+                    if (dEl && eq.descricao) dEl.value = eq.descricao;
+                    if (lEl && eq.localCodigo) lEl.value = eq.localCodigo;
+                });
+                reconhecidos.push(`${Math.min(5, dados.equipamentos.length)} Equipamento(s)`);
+            }
+            if (dados.pavimento) { document.getElementById('bo-pavimento').value = dados.pavimento; reconhecidos.push('Pavimento'); }
+            if (dados.condicoesLocal) { document.getElementById('bo-condicoes-local').value = dados.condicoesLocal; reconhecidos.push('Condições Local'); }
+            if (dados.localOcorrencia) { document.getElementById('bo-local-ocorrencia').value = dados.localOcorrencia; reconhecidos.push('Local Ocorrência'); }
+            if (dados.gravidade) {
+                const gr = document.querySelector(`input[name="bo-gravidade"][value="${dados.gravidade}"]`);
+                if (gr) gr.checked = true;
+                reconhecidos.push(`Gravidade (${dados.gravidade})`);
+            }
+            if (dados.danos) { document.getElementById('bo-danos').value = dados.danos; reconhecidos.push('Danos'); }
+            if (dados.causa) { document.getElementById('bo-causa').value = dados.causa; reconhecidos.push('Causa'); }
+            if (dados.descricao) { document.getElementById('bo-descricao').value = dados.descricao; reconhecidos.push('Descrição'); }
+            if (dados.punicaoTexto) { document.getElementById('bo-punicao-texto').value = dados.punicaoTexto; reconhecidos.push('Punição'); }
+            if (dados.parecerComissao) { document.getElementById('bo-parecer-comissao').value = dados.parecerComissao; reconhecidos.push('Parecer Comissão'); }
+            if (dados.valorReal) { document.getElementById('bo-valor-real').value = dados.valorReal; reconhecidos.push('Valor Real'); }
+            if (dados.responsavelOrcamento) { document.getElementById('bo-resp-orcamento').value = dados.responsavelOrcamento; reconhecidos.push('Resp. Orçamento'); }
+            if (dados.valorDebitar) { document.getElementById('bo-valor-debitar').value = dados.valorDebitar; reconhecidos.push('Valor a Débitar'); }
+            if (dados.parcelas) { document.getElementById('bo-parcelas').value = dados.parcelas; reconhecidos.push('Parcelas'); }
+            if (dados.descontarComissao) document.getElementById('bo-desc-comissao').checked = true;
+            if (dados.descontarSalario) document.getElementById('bo-desc-salario').checked = true;
+
+            const badgesEl = document.getElementById('bo-ocr-badges');
+            const resWrap = document.getElementById('bo-ocr-resultado-wrap');
+            if (resWrap) resWrap.classList.remove('hidden');
+            if (badgesEl) {
+                badgesEl.innerHTML = reconhecidos.length > 0
+                    ? '<span class="font-semibold text-emerald-700 dark:text-emerald-300 mr-1">Preenchido automaticamente:</span>' +
+                      reconhecidos.map(r => `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200 font-medium">${escaparHtmlRelatorio(r)}</span>`).join('')
+                    : '<span class="text-amber-700 dark:text-amber-300 font-medium">Texto extraído no campo abaixo — confira ou preencha manualmente os campos desejados.</span>';
+            }
+            return reconhecidos;
+        }
+
+        function reaplicarTextoOCRNoBO() {
+            const txt = document.getElementById('bo-ocr-texto-bruto')?.value || '';
+            if (!txt.trim()) { showMessage('Nenhum texto OCR para aplicar.', 'warning'); return; }
+            const dados = extrairDadosTextoBO(txt);
+            const campos = aplicarDadosExtraidosNoFormBO(dados);
+            showMessage(`Texto reaplicado (${campos.length} campo(s) reconhecido(s)).`, 'success');
+        }
+
+        async function lerFotoOuPdfBO(input) {
+            const files = Array.from(input?.files || []);
+            if (files.length === 0) return;
+
+            const anexarFoto = !!(document.getElementById('bo-ocr-anexar-foto')?.checked);
+            let textoTotal = [];
+
+            try {
+                for (let fIdx = 0; fIdx < files.length; fIdx++) {
+                    const file = files[fIdx];
+                    const basePct = (fIdx / files.length) * 100;
+                    const stepWeight = 100 / files.length;
+
+                    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+                        if (typeof pdfjsLib === 'undefined') throw new Error('Leitor PDF.js não disponível.');
+                        atualizarProgressoOCRBO(`Lendo PDF (${file.name})...`, basePct + 10);
+                        const arrayBuf = await file.arrayBuffer();
+                        const pdf = await pdfjsLib.getDocument(arrayBuf).promise;
+                        const maxPages = Math.min(pdf.numPages, 2);
+
+                        for (let p = 1; p <= maxPages; p++) {
+                            const page = await pdf.getPage(p);
+                            const textContent = await page.getTextContent();
+                            const pageText = textContent.items.map(it => it.str).join(' ').trim();
+
+                            if (pageText.length >= 40) {
+                                textoTotal.push(pageText);
+                            } else {
+                                // PDF escaneado como imagem: renderiza em canvas e roda OCR
+                                if (typeof Tesseract === 'undefined') throw new Error('OCR Tesseract não disponível.');
+                                atualizarProgressoOCRBO(`Executando OCR na página ${p} do PDF...`, basePct + stepWeight * 0.4);
+                                const viewport = page.getViewport({ scale: 2.0 });
+                                const c = document.createElement('canvas');
+                                c.width = viewport.width;
+                                c.height = viewport.height;
+                                await page.render({ canvasContext: c.getContext('2d'), viewport }).promise;
+                                const preCanvas = await preprocessarImagemParaOCR(c.toDataURL('image/png'));
+                                const res = await Tesseract.recognize(preCanvas, 'por', {
+                                    logger: m => {
+                                        if (m && m.status === 'recognizing text') {
+                                            atualizarProgressoOCRBO(`Reconhecendo escrita (pág. ${p})...`, basePct + (m.progress || 0) * stepWeight);
+                                        }
+                                    }
+                                });
+                                if (res?.data?.text) textoTotal.push(res.data.text);
+                            }
+                        }
+                    } else if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp)$/i.test(file.name)) {
+                        if (typeof Tesseract === 'undefined') throw new Error('Biblioteca OCR (Tesseract) não carregada.');
+                        atualizarProgressoOCRBO(`Otimizando imagem (${file.name})...`, basePct + stepWeight * 0.1);
+                        const rawUrl = await new Promise((resolve, reject) => {
+                            const fr = new FileReader();
+                            fr.onerror = reject;
+                            fr.onload = () => resolve(fr.result);
+                            fr.readAsDataURL(file);
+                        });
+
+                        if (anexarFoto && boFotosEdicao.length < 4) {
+                            try {
+                                const thumb = await comprimirImagemAnexoBO(rawUrl);
+                                boFotosEdicao.push(thumb);
+                                renderPreviewFotosBO();
+                            } catch (_) {}
+                        }
+
+                        const preCanvas = await preprocessarImagemParaOCR(rawUrl);
+                        atualizarProgressoOCRBO(`Lendo escrita da foto (${fIdx + 1}/${files.length})...`, basePct + stepWeight * 0.25);
+                        const res = await Tesseract.recognize(preCanvas, 'por', {
+                            logger: m => {
+                                if (m && m.status === 'recognizing text') {
+                                    atualizarProgressoOCRBO(`Lendo foto ${fIdx + 1}/${files.length}...`, basePct + (0.25 + (m.progress || 0) * 0.7) * stepWeight);
+                                }
+                            }
+                        });
+                        if (res?.data?.text) textoTotal.push(res.data.text);
+                    }
+                }
+
+                const textoFinal = textoTotal.join('\n\n---\n\n').trim();
+                const txtArea = document.getElementById('bo-ocr-texto-bruto');
+                if (txtArea) txtArea.value = textoFinal;
+
+                atualizarProgressoOCRBO('Leitura concluída!', 100);
+
+                if (!textoFinal) {
+                    const resWrap = document.getElementById('bo-ocr-resultado-wrap');
+                    if (resWrap) resWrap.classList.remove('hidden');
+                    showMessage('A foto foi lida, mas nenhum texto legível foi encontrado. Tente foto mais nítida e com boa luz.', 'warning');
+                    return;
+                }
+
+                const dados = extrairDadosTextoBO(textoFinal);
+                const campos = aplicarDadosExtraidosNoFormBO(dados);
+                showMessage(`Leitura concluída! ${campos.length} informação(ões) preenchida(s) automaticamente.`, 'success');
+            } catch (err) {
+                console.error('Erro no leitor OCR do B.O.:', err);
+                atualizarProgressoOCRBO('Falha na leitura OCR.', 0);
+                showMessage('Erro ao ler foto/PDF: ' + (err && err.message ? err.message : String(err)), 'error');
+            } finally {
+                if (input) input.value = '';
             }
         }
 
