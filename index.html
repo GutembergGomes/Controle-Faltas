@@ -343,6 +343,38 @@
             #escala-tabela td:last-child {
                 display: none !important;
             }
+
+            /* Modo específico: Imprimir B.O. Oficial (2 Páginas Usina Cambuí) */
+            body.printing-bo #app-main-container,
+            body.printing-bo .modal,
+            body.printing-bo #message-container {
+                display: none !important;
+            }
+            body.printing-bo {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body.printing-bo #bo-print-sheet {
+                display: block !important;
+                width: 100% !important;
+                color: #000000 !important;
+                background: #ffffff !important;
+                font-family: Arial, Helvetica, sans-serif !important;
+            }
+            .bo-print-page {
+                page-break-after: always;
+                break-after: page;
+                width: 100%;
+                box-sizing: border-box;
+                padding: 6mm 8mm;
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            .bo-print-page:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
         }
     </style>
 </head>
@@ -426,6 +458,11 @@
                         class="tab-button hidden px-6 py-3 font-medium text-gray-500 dark:text-gray-400 hover:text-[#5D5CDE] focus:outline-none"
                         id="tab-admin">
                     <i class="fas fa-shield-alt mr-2"></i>Admin
+                </button>
+                <button onclick="showTab('ocorrencias')"
+                        class="tab-button hidden px-6 py-3 font-medium text-amber-600 dark:text-amber-400 hover:text-amber-700 focus:outline-none"
+                        id="tab-ocorrencias" title="Área Restrita do Proprietário">
+                    <i class="fas fa-user-secret mr-2"></i>B.O. & Punições
                 </button>
             </div>
             <div class="flex flex-col md:flex-row items-center justify-between px-4 py-3 gap-3">
@@ -1435,6 +1472,191 @@
                 </div>
             </div>
         </div>
+
+        <!-- Aba Privada do Proprietário: B.O., Punições e Colaboradores Problema -->
+        <div id="ocorrencias-content" class="tab-content">
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+                <!-- Banner de Segurança -->
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 mb-6 border-b border-gray-200 dark:border-gray-700">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
+                                <i class="fas fa-lock"></i> Área Privada Exclusiva
+                            </span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Visível somente para gutemberggg10@gmail.com</span>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                            <i class="fas fa-file-signature text-amber-600"></i>
+                            B.O., Punições &amp; Colaboradores Problema
+                        </h2>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                            Registro confidencial de Boletins Internos de Ocorrência de Trânsito (Usina Cambuí), punições disciplinares e acompanhamento de colaboradores.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 no-print">
+                        <button type="button" onclick="abrirModalBO()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
+                            <i class="fas fa-plus mr-1.5"></i>Novo B.O.
+                        </button>
+                        <button type="button" onclick="abrirModalPunicao()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition shadow-sm">
+                            <i class="fas fa-gavel mr-1.5"></i>Nova Punição
+                        </button>
+                        <button type="button" onclick="abrirModalColaboradorProblema()" class="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-sm font-medium transition shadow-sm">
+                            <i class="fas fa-user-tag mr-1.5"></i>Marcar Colaborador Problema
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPIs Privados -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
+                        <div class="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">Boletins de Ocorrência</div>
+                        <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1" id="priv-kpi-bos">0</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Registros cadastrados</div>
+                    </div>
+                    <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
+                        <div class="text-xs font-semibold uppercase text-red-700 dark:text-red-300">Punições Disciplinares</div>
+                        <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1" id="priv-kpi-punicoes">0</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Advertências / Suspensões</div>
+                    </div>
+                    <div class="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg p-4">
+                        <div class="text-xs font-semibold uppercase text-purple-700 dark:text-purple-300">Colaboradores Problema</div>
+                        <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1" id="priv-kpi-problema">0</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Em monitoramento</div>
+                    </div>
+                    <div class="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg p-4">
+                        <div class="text-xs font-semibold uppercase text-emerald-700 dark:text-emerald-300">Valor a Débitar (B.O.s)</div>
+                        <div class="text-2xl font-bold text-gray-900 dark:text-white mt-1" id="priv-kpi-debitos">R$ 0,00</div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Soma dos débitos lançados</div>
+                    </div>
+                </div>
+
+                <!-- Sub-abas -->
+                <div class="flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-700 pb-3 mb-6 no-print">
+                    <button type="button" onclick="mudarSubtabOcorrencias('bo')" id="subtab-btn-bo"
+                            class="px-4 py-2 rounded-lg text-sm font-semibold bg-[#5D5CDE] text-white transition">
+                        <i class="fas fa-file-alt mr-1.5"></i>Boletins de Ocorrência (B.O.)
+                    </button>
+                    <button type="button" onclick="mudarSubtabOcorrencias('punicoes')" id="subtab-btn-punicoes"
+                            class="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                        <i class="fas fa-gavel mr-1.5"></i>Punições Disciplinares
+                    </button>
+                    <button type="button" onclick="mudarSubtabOcorrencias('problema')" id="subtab-btn-problema"
+                            class="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                        <i class="fas fa-exclamation-triangle mr-1.5"></i>Colaboradores Problema
+                    </button>
+                </div>
+
+                <!-- Sub-aba 1: B.O.s -->
+                <div id="subtab-bo" class="space-y-4">
+                    <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between no-print">
+                        <div class="flex flex-col sm:flex-row gap-2 flex-1">
+                            <input type="text" id="bo-busca" oninput="renderListaBOs()" placeholder="Buscar Nº B.O., envolvido, frota, emitente..."
+                                   class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                            <select id="bo-filtro-natureza" onchange="renderListaBOs()" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                                <option value="">Todas Naturezas</option>
+                                <option value="Danos">Danos</option>
+                                <option value="Perda">Perda</option>
+                                <option value="Furtos">Furtos</option>
+                                <option value="Outros">Outros</option>
+                            </select>
+                            <select id="bo-filtro-gravidade" onchange="renderListaBOs()" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                                <option value="">Todas Gravidades</option>
+                                <option value="Pequena">Pequena</option>
+                                <option value="Média">Média</option>
+                                <option value="Grande">Grande</option>
+                            </select>
+                        </div>
+                        <button type="button" onclick="carregarDadosPrivadosOwnerDB(true)" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-200">
+                            <i class="fas fa-sync-alt mr-1"></i>Atualizar
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <table class="w-full table-auto text-sm">
+                            <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                                <tr>
+                                    <th class="px-3 py-2.5 text-left">Nº B.O.</th>
+                                    <th class="px-3 py-2.5 text-left">Data / Hora</th>
+                                    <th class="px-3 py-2.5 text-left">Natureza</th>
+                                    <th class="px-3 py-2.5 text-left">Gravidade</th>
+                                    <th class="px-3 py-2.5 text-left">Envolvidos</th>
+                                    <th class="px-3 py-2.5 text-left">Equipamento / Frota</th>
+                                    <th class="px-3 py-2.5 text-left">Débito</th>
+                                    <th class="px-3 py-2.5 text-right no-print">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bo-lista-tbody" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Sub-aba 2: Punições Disciplinares -->
+                <div id="subtab-punicoes" class="space-y-4 hidden">
+                    <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between no-print">
+                        <div class="flex flex-col sm:flex-row gap-2 flex-1">
+                            <input type="text" id="punicao-busca" oninput="renderListaPunicoes()" placeholder="Buscar colaborador, matrícula, motivo, Nº B.O..."
+                                   class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                            <select id="punicao-filtro-tipo" onchange="renderListaPunicoes()" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                                <option value="">Todos os Tipos</option>
+                                <option value="Advertência Verbal">Advertência Verbal</option>
+                                <option value="Advertência Escrita">Advertência Escrita</option>
+                                <option value="Suspensão">Suspensão</option>
+                                <option value="Desconto / Débito">Desconto / Débito</option>
+                                <option value="Justa Causa / Desligamento">Justa Causa / Desligamento</option>
+                                <option value="Outros">Outros</option>
+                            </select>
+                        </div>
+                        <button type="button" onclick="abrirModalPunicao()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium">
+                            <i class="fas fa-plus mr-1"></i>Registrar Punição
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <table class="w-full table-auto text-sm">
+                            <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                                <tr>
+                                    <th class="px-3 py-2.5 text-left">Data</th>
+                                    <th class="px-3 py-2.5 text-left">Colaborador</th>
+                                    <th class="px-3 py-2.5 text-left">Tipo de Punição</th>
+                                    <th class="px-3 py-2.5 text-left">Dias / Valor</th>
+                                    <th class="px-3 py-2.5 text-left">B.O. Vinculado</th>
+                                    <th class="px-3 py-2.5 text-left">Motivo / Observações</th>
+                                    <th class="px-3 py-2.5 text-left">Status</th>
+                                    <th class="px-3 py-2.5 text-right no-print">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="punicoes-lista-tbody" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Sub-aba 3: Colaboradores Problema -->
+                <div id="subtab-problema" class="space-y-4 hidden">
+                    <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between no-print">
+                        <div class="flex flex-col sm:flex-row gap-2 flex-1">
+                            <input type="text" id="problema-busca" oninput="renderListaColaboradoresProblema()" placeholder="Buscar nome, matrícula, função, motivo..."
+                                   class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                            <select id="problema-filtro-nivel" onchange="renderListaColaboradoresProblema()" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                                <option value="">Todos Níveis</option>
+                                <option value="Atenção">Atenção</option>
+                                <option value="Alto Risco">Alto Risco</option>
+                                <option value="Crítico">Crítico</option>
+                            </select>
+                            <select id="problema-filtro-categoria" onchange="renderListaColaboradoresProblema()" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                                <option value="">Todas Categorias</option>
+                                <option value="Faltas Recorrentes">Faltas Recorrentes</option>
+                                <option value="Comportamento / Insubordinação">Comportamento / Insubordinação</option>
+                                <option value="Dano ao Patrimônio / Trânsito">Dano ao Patrimônio / Trânsito</option>
+                                <option value="Baixo Desempenho">Baixo Desempenho</option>
+                                <option value="Outros">Outros</option>
+                            </select>
+                        </div>
+                        <button type="button" onclick="abrirModalColaboradorProblema()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-sm font-medium">
+                            <i class="fas fa-user-plus mr-1"></i>Adicionar à Lista
+                        </button>
+                    </div>
+                    <div id="problema-lista-cards" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Modal de Confirmação Customizado -->
@@ -2004,6 +2226,365 @@
             </form>
         </div>
     </div>
+
+    <!-- Modal de Cadastro/Edição de B.O. (Modelo Usina Cambuí - 2 Páginas) -->
+    <div id="modal-bo" class="modal">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl max-w-5xl w-full mx-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-3 mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white" id="modal-bo-titulo">Novo Boletim Interno de Ocorrência de Trânsito</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Modelo Oficial Usina Cambuí — Páginas 1 e 2</p>
+                </div>
+                <button type="button" onclick="fecharModalBO()" class="text-gray-500 hover:text-gray-700 dark:text-gray-300 text-xl">&times;</button>
+            </div>
+
+            <form id="form-bo" onsubmit="salvarBOForm(event)" class="space-y-6">
+                <input type="hidden" id="bo-id">
+                <datalist id="priv-funcionarios-datalist"></datalist>
+
+                <!-- Cabeçalho do B.O. -->
+                <div class="p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 space-y-4">
+                    <h4 class="text-sm font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">1. Identificação do B.O.</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nº B.O. *</label>
+                            <input type="text" id="bo-numero" required placeholder="Ex: 001/2026" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Data *</label>
+                            <input type="date" id="bo-data" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Hora</label>
+                            <input type="time" id="bo-hora" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nome Emitente *</label>
+                            <input type="text" id="bo-emitente" required placeholder="Quem emitiu o B.O." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Natureza do B.O.</label>
+                        <div class="flex flex-wrap gap-4">
+                            <label class="inline-flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
+                                <input type="checkbox" name="bo-natureza" value="Danos" class="rounded text-amber-600"> Danos
+                            </label>
+                            <label class="inline-flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
+                                <input type="checkbox" name="bo-natureza" value="Perda" class="rounded text-amber-600"> Perda
+                            </label>
+                            <label class="inline-flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
+                                <input type="checkbox" name="bo-natureza" value="Furtos" class="rounded text-amber-600"> Furtos
+                            </label>
+                            <label class="inline-flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
+                                <input type="checkbox" name="bo-natureza" value="Outros" class="rounded text-amber-600"> Outros
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Funcionários Envolvidos (1º ao 5º) -->
+                <div class="p-4 rounded-lg border border-gray-200 dark:border-gray-700 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <h4 class="text-sm font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">2. Funcionários Envolvidos (1º ao 5º)</h4>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Digite a matrícula ou nome no campo Registro/Nome para preencher automaticamente</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs border border-gray-200 dark:border-gray-700">
+                            <thead class="bg-gray-100 dark:bg-gray-700">
+                                <tr>
+                                    <th class="p-2 text-left w-10">#</th>
+                                    <th class="p-2 text-left">Registro Nº (Matrícula)</th>
+                                    <th class="p-2 text-left">Nomes</th>
+                                    <th class="p-2 text-left">Função</th>
+                                    <th class="p-2 text-left w-28">Débito</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bo-envolvidos-inputs"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Equipamentos Envolvidos (1 ao 5) -->
+                <div class="p-4 rounded-lg border border-gray-200 dark:border-gray-700 space-y-3">
+                    <h4 class="text-sm font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">3. Equipamentos Envolvidos (1 ao 5)</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs border border-gray-200 dark:border-gray-700">
+                            <thead class="bg-gray-100 dark:bg-gray-700">
+                                <tr>
+                                    <th class="p-2 text-left w-10">#</th>
+                                    <th class="p-2 text-left w-36">Nº Frota</th>
+                                    <th class="p-2 text-left">Descrição do Equipamento / Veículo</th>
+                                    <th class="p-2 text-left w-48">Local (Código 1–10)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bo-equipamentos-inputs"></tbody>
+                        </table>
+                    </div>
+                    <p class="text-[11px] text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700/60 px-2.5 py-1.5 rounded">
+                        <strong>Legenda Locais:</strong> 1 - J.M &nbsp;|&nbsp; 2 - Prima &nbsp;|&nbsp; 3 - VVAA &nbsp;|&nbsp; 4 - Panor. &nbsp;|&nbsp; 5 - Floresta &nbsp;|&nbsp; 6 - Cambuí &nbsp;|&nbsp; 7 - 7 Ilhas &nbsp;|&nbsp; 8 - WB &nbsp;|&nbsp; 9 - GRM &nbsp;|&nbsp; 10 - Terceiros
+                    </p>
+                </div>
+
+                <!-- Condições do Local, Trabalho e Descrição -->
+                <div class="p-4 rounded-lg border border-gray-200 dark:border-gray-700 space-y-4">
+                    <h4 class="text-sm font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">4. Condições do Local, Trabalho &amp; Punição</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tipo de Pavimento</label>
+                            <input type="text" id="bo-pavimento" placeholder="Ex: Estrada de terra, Asfalto, Lavoura..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Condições do Local</label>
+                            <input type="text" id="bo-condicoes-local" placeholder="Ex: Seco, Molhado, Poeira, Declive..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Local da Ocorrência</label>
+                            <input type="text" id="bo-local-ocorrencia" placeholder="Fazenda, talhão, estrada, pátio..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Gravidade da Falha</label>
+                            <div class="flex gap-4 py-2">
+                                <label class="inline-flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
+                                    <input type="radio" name="bo-gravidade" value="Pequena" checked> Pequena
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
+                                    <input type="radio" name="bo-gravidade" value="Média"> Média
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
+                                    <input type="radio" name="bo-gravidade" value="Grande"> Grande
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Danos Causados</label>
+                        <textarea id="bo-danos" rows="2" placeholder="Descreva os danos causados..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Causa / Conseqüência da Quebra</label>
+                        <textarea id="bo-causa" rows="2" placeholder="Descreva a causa e conseqüência..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Descrição da Ocorrência</label>
+                        <textarea id="bo-descricao" rows="3" placeholder="Relato completo do ocorrido..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Punição Disciplinar (Página 1)</label>
+                        <textarea id="bo-punicao-texto" rows="2" placeholder="Ex: Advertência escrita, Suspensão de 2 dias, etc." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white"></textarea>
+                    </div>
+                </div>
+
+                <!-- Página 2: Croqui/Fotos, Comissão e Ressarcimento -->
+                <div class="p-4 rounded-lg border border-gray-200 dark:border-gray-700 space-y-4">
+                    <h4 class="text-sm font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">5. Página 2 — Croqui/Fotos, Comissão Avaliadora &amp; Ressarcimento</h4>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Croqui ou Fotos do Acidente (opcional — máx. 4 imagens)</label>
+                        <input type="file" id="bo-fotos-input" accept="image/*" multiple onchange="processarFotosBOInput(this)"
+                               class="block w-full text-xs text-gray-600 dark:text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-100 file:text-amber-800 hover:file:bg-amber-200">
+                        <div id="bo-fotos-preview" class="flex flex-wrap gap-3 mt-2"></div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Parecer Comissão (apontar no nome dos envolvidos débitos Sim ou Não)</label>
+                        <textarea id="bo-parecer-comissao" rows="2" placeholder="Parecer da comissão avaliadora..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white"></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Valor Real do Dano (R$)</label>
+                            <input type="number" step="0.01" min="0" id="bo-valor-real" placeholder="0,00" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Responsável Orçamento</label>
+                            <input type="text" id="bo-resp-orcamento" placeholder="Nome / Setor" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Valor a Débitar (R$)</label>
+                            <input type="number" step="0.01" min="0" id="bo-valor-debitar" placeholder="0,00" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nº Parcelas</label>
+                            <input type="number" min="0" step="1" id="bo-parcelas" placeholder="Ex: 3" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Descontar em:</span>
+                        <label class="inline-flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
+                            <input type="checkbox" id="bo-desc-comissao" class="rounded text-amber-600"> Comissão
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 text-sm text-gray-800 dark:text-gray-200 cursor-pointer">
+                            <input type="checkbox" id="bo-desc-salario" class="rounded text-amber-600"> Salário
+                        </label>
+                        <span class="text-xs text-gray-500 dark:text-gray-400 ml-auto">O termo de Reconhecimento de Dívida (Vale do Verdão S.A.) é incluído automaticamente na impressão da Página 2.</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700">
+                    <button type="button" onclick="fecharModalBO()" class="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-sm">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-semibold">
+                        <i class="fas fa-save mr-1.5"></i>Salvar B.O.
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Visualização Oficial (2 Páginas) do B.O. -->
+    <div id="modal-bo-visualizar" class="modal">
+        <div class="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-lg shadow-xl max-w-5xl w-full mx-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-3 mb-4 no-print">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white">Visualização Oficial do B.O. (2 Páginas)</h3>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-imprimir-bo-modal" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold">
+                        <i class="fas fa-print mr-1.5"></i>Imprimir / Salvar PDF (2 Páginas)
+                    </button>
+                    <button type="button" onclick="fecharModalVisualizarBO()" class="px-3 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-sm">Fechar</button>
+                </div>
+            </div>
+            <div id="bo-visualizar-conteudo" class="bg-white text-black rounded border border-gray-300 overflow-x-auto"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Cadastro/Edição de Punição Disciplinar -->
+    <div id="modal-punicao" class="modal">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-3 mb-4">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white" id="modal-punicao-titulo">Nova Punição Disciplinar</h3>
+                <button type="button" onclick="fecharModalPunicao()" class="text-gray-500 hover:text-gray-700 dark:text-gray-300 text-xl">&times;</button>
+            </div>
+            <form id="form-punicao" onsubmit="salvarPunicaoForm(event)" class="space-y-4">
+                <input type="hidden" id="punicao-id">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Matrícula / Buscar Colaborador *</label>
+                        <input type="text" id="punicao-matricula" list="priv-funcionarios-datalist" oninput="preencherColaboradorPorInput('punicao')" required placeholder="Digite matrícula ou nome..."
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nome do Colaborador *</label>
+                        <input type="text" id="punicao-nome" required placeholder="Nome completo"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Função / Cargo</label>
+                        <input type="text" id="punicao-funcao" placeholder="Função" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Frente</label>
+                        <input type="text" id="punicao-frente" placeholder="Frente" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Data da Punição *</label>
+                        <input type="date" id="punicao-data" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tipo de Punição *</label>
+                        <select id="punicao-tipo" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                            <option value="Advertência Verbal">Advertência Verbal</option>
+                            <option value="Advertência Escrita">Advertência Escrita</option>
+                            <option value="Suspensão">Suspensão</option>
+                            <option value="Desconto / Débito">Desconto / Débito</option>
+                            <option value="Justa Causa / Desligamento">Justa Causa / Desligamento</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Dias de Suspensão (se houver)</label>
+                        <input type="number" min="0" step="1" id="punicao-dias" placeholder="0" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Valor Débito R$ (se houver)</label>
+                        <input type="number" min="0" step="0.01" id="punicao-valor" placeholder="0,00" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nº B.O. Vinculado (opcional)</label>
+                        <input type="text" id="punicao-bo-numero" placeholder="Ex: 001/2026" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Status</label>
+                        <select id="punicao-status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                            <option value="Aplicada">Aplicada</option>
+                            <option value="Em Andamento">Em Andamento</option>
+                            <option value="Cumprida">Cumprida</option>
+                            <option value="Cancelada">Cancelada</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Motivo / Descrição Detalhada *</label>
+                    <textarea id="punicao-motivo" rows="3" required placeholder="Descreva o motivo, circunstâncias e medidas tomadas..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white"></textarea>
+                </div>
+                <div class="flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700">
+                    <button type="button" onclick="fecharModalPunicao()" class="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-sm">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold">
+                        <i class="fas fa-save mr-1.5"></i>Salvar Punição
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Colaborador Problema -->
+    <div id="modal-problema" class="modal">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-3 mb-4">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white" id="modal-problema-titulo">Marcar Colaborador Problema</h3>
+                <button type="button" onclick="fecharModalColaboradorProblema()" class="text-gray-500 hover:text-gray-700 dark:text-gray-300 text-xl">&times;</button>
+            </div>
+            <form id="form-problema" onsubmit="salvarColaboradorProblemaForm(event)" class="space-y-4">
+                <input type="hidden" id="problema-id">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Matrícula / Buscar Colaborador *</label>
+                        <input type="text" id="problema-matricula" list="priv-funcionarios-datalist" oninput="preencherColaboradorPorInput('problema')" required placeholder="Digite matrícula ou nome..."
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nome do Colaborador *</label>
+                        <input type="text" id="problema-nome" required placeholder="Nome completo"
+                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Função / Cargo</label>
+                        <input type="text" id="problema-funcao" placeholder="Função" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Frente</label>
+                        <input type="text" id="problema-frente" placeholder="Frente" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nível de Risco *</label>
+                        <select id="problema-nivel" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                            <option value="Atenção">Atenção</option>
+                            <option value="Alto Risco">Alto Risco</option>
+                            <option value="Crítico">Crítico</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Categoria *</label>
+                        <select id="problema-categoria" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
+                            <option value="Faltas Recorrentes">Faltas Recorrentes</option>
+                            <option value="Comportamento / Insubordinação">Comportamento / Insubordinação</option>
+                            <option value="Dano ao Patrimônio / Trânsito">Dano ao Patrimônio / Trânsito</option>
+                            <option value="Baixo Desempenho">Baixo Desempenho</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Motivo / Anotações Confidenciais *</label>
+                    <textarea id="problema-observacoes" rows="3" required placeholder="Anote os motivos, histórico privado, encaminhamentos..." class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white"></textarea>
+                </div>
+                <div class="flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700">
+                    <button type="button" onclick="fecharModalColaboradorProblema()" class="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-sm">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold">
+                        <i class="fas fa-save mr-1.5"></i>Salvar Registro
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Folha dedicada à Impressão Oficial do B.O. (2 Páginas) -->
+    <div id="bo-print-sheet" class="hidden"></div>
 
     <!-- Success/Error Messages -->
     <div id="message-container" class="fixed top-4 right-4 z-50"></div>
@@ -2750,6 +3331,11 @@
                     carregarHistoricoDB(),
                     carregarEscalas()
                 ]);
+                if (typeof isOwnerSession === 'function' && isOwnerSession()) {
+                    await carregarDadosPrivadosOwnerDB();
+                } else if (typeof limparDadosPrivadosOwner === 'function') {
+                    limparDadosPrivadosOwner();
+                }
 
                 let ignorarPrimeiroEventoAuth = true;
                 fbAuth.onAuthStateChanged(async (user) => {
@@ -2780,6 +3366,11 @@
                         carregarHistoricoDB(),
                         carregarEscalas()
                     ]);
+                    if (typeof isOwnerSession === 'function' && isOwnerSession()) {
+                        await carregarDadosPrivadosOwnerDB();
+                    } else if (typeof limparDadosPrivadosOwner === 'function') {
+                        limparDadosPrivadosOwner();
+                    }
                     const currentTab = document.querySelector('.tab-button.active')?.id.replace('tab-', '');
                     if (currentTab) showTab(currentTab);
                 });
@@ -2821,6 +3412,11 @@
 
             if (adminTab) { if (isAdmin) adminTab.classList.remove('hidden'); else adminTab.classList.add('hidden'); }
 
+            const ocTab = document.getElementById('tab-ocorrencias');
+            const isOwner = typeof isOwnerSession === 'function' ? isOwnerSession() : false;
+            if (ocTab) { if (isOwner) ocTab.classList.remove('hidden'); else ocTab.classList.add('hidden'); }
+            if (!isOwner && typeof limparDadosPrivadosOwner === 'function') { limparDadosPrivadosOwner(); }
+
             applyVisibilityPermissions();
         }
 
@@ -2839,6 +3435,7 @@
             if (!fbAuth) { showMessage('Modo offline: autenticação indisponível', 'warning'); return; }
             try {
                 await marcarUsuarioOffline();
+                if (typeof limparDadosPrivadosOwner === 'function') limparDadosPrivadosOwner();
                 await fbAuth.signOut();
                 showMessage('Logout realizado com sucesso', 'success');
             } catch (error) {
@@ -3321,9 +3918,22 @@
 
         function applyVisibilityPermissions() {
             const adminTab = document.getElementById('tab-admin');
+            const ocTab = document.getElementById('tab-ocorrencias');
             const email = session && session.user ? session.user.email : null;
             const isAdmin = isAdminEmail(email);
+            const isOwner = isOwnerEmail(email);
             if (adminTab) { if (isAdmin) adminTab.classList.remove('hidden'); else adminTab.classList.add('hidden'); }
+            if (ocTab) {
+                if (isOwner) {
+                    ocTab.classList.remove('hidden');
+                    ocTab.style.display = '';
+                } else {
+                    ocTab.classList.add('hidden');
+                    ocTab.style.display = 'none';
+                    const ocContent = document.getElementById('ocorrencias-content');
+                    if (ocContent) ocContent.classList.remove('active');
+                }
+            }
 
             const perms = getUserPermissions(email);
             const map = {
@@ -6952,7 +7562,7 @@
         }
 
         // ===== FUNÇÕES DE NAVEGAÇÃO =====
-        const TAB_IDS = ['dashboard', 'funcionarios', 'escala', 'registro', 'consulta', 'historico', 'relatorios', 'configuracao', 'admin'];
+        const TAB_IDS = ['dashboard', 'funcionarios', 'escala', 'registro', 'consulta', 'historico', 'relatorios', 'configuracao', 'admin', 'ocorrencias'];
 
         function getContent(id) { return document.getElementById(`${id}-content`); }
         function getButton(id) { return document.getElementById(`tab-${id}`); }
@@ -6963,6 +7573,14 @@
             document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
 
             const email = session && session.user ? session.user.email : null;
+            if (tabId === 'ocorrencias' && !isOwnerEmail(email)) {
+                showMessage('Acesso restrito exclusivamente ao proprietário.', 'error');
+                try {
+                    if (location.hash === '#ocorrencias') history.replaceState(null, '', '#dashboard');
+                } catch (_) {}
+                if (tabId !== 'dashboard') return showTab('dashboard');
+                return;
+            }
             const isAdmin = isAdminEmail(email);
             const perms = getUserPermissions(email);
             const allowed = isAdmin || (perms && (perms[tabId] || tabId === 'dashboard'));
@@ -7030,6 +7648,8 @@
                 if (atestadoFields) atestadoFields.style.display = 'none';
             } else if (tabId === 'admin') {
                 carregarUsuariosDB().then(renderAdmin);
+            } else if (tabId === 'ocorrencias') {
+                if (typeof entrarAbaOcorrenciasPrivada === 'function') entrarAbaOcorrenciasPrivada();
             }
         }
 
@@ -11156,6 +11776,1143 @@
                 await fbDb.ref('faltas').update(updates);
             }
             return true;
+        }
+
+        // ===== MÓDULO PRIVADO DO PROPRIETÁRIO: B.O., PUNIÇÕES & COLABORADORES PROBLEMA =====
+        const OWNER_EMAIL = 'gutemberggg10@gmail.com';
+        const BO_LOCAIS_LEGENDA = [
+            { codigo: '1', label: '1 - J.M' },
+            { codigo: '2', label: '2 - Prima' },
+            { codigo: '3', label: '3 - VVAA' },
+            { codigo: '4', label: '4 - Panor.' },
+            { codigo: '5', label: '5 - Floresta' },
+            { codigo: '6', label: '6 - Cambuí' },
+            { codigo: '7', label: '7 - 7 Ilhas' },
+            { codigo: '8', label: '8 - WB' },
+            { codigo: '9', label: '9 - GRM' },
+            { codigo: '10', label: '10 - Terceiros' }
+        ];
+
+        let ocorrenciasBOs = [];
+        let punicoesDisciplinares = [];
+        let colaboradoresProblema = [];
+        let privateOwnerDataLoaded = false;
+        let boFotosEdicao = [];
+
+        function isOwnerEmail(email) {
+            return !!(email && String(email).trim().toLowerCase() === OWNER_EMAIL);
+        }
+
+        function isOwnerSession() {
+            const email = session && session.user ? session.user.email : null;
+            return isOwnerEmail(email);
+        }
+
+        function limparDadosPrivadosOwner() {
+            ocorrenciasBOs = [];
+            punicoesDisciplinares = [];
+            colaboradoresProblema = [];
+            privateOwnerDataLoaded = false;
+            boFotosEdicao = [];
+
+            const boBody = document.getElementById('bo-lista-tbody');
+            const punBody = document.getElementById('punicoes-lista-tbody');
+            const probCards = document.getElementById('problema-lista-cards');
+            if (boBody) boBody.innerHTML = '';
+            if (punBody) punBody.innerHTML = '';
+            if (probCards) probCards.innerHTML = '';
+
+            ['modal-bo', 'modal-bo-visualizar', 'modal-punicao', 'modal-problema'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('active');
+            });
+
+            const ocContent = document.getElementById('ocorrencias-content');
+            const wasActive = ocContent && ocContent.classList.contains('active');
+            if (ocContent) ocContent.classList.remove('active');
+
+            const ocTab = document.getElementById('tab-ocorrencias');
+            if (ocTab) {
+                ocTab.classList.add('hidden');
+                ocTab.classList.remove('active');
+                ocTab.style.display = 'none';
+            }
+            if (wasActive && typeof showTab === 'function') {
+                showTab('dashboard');
+            }
+        }
+
+        function atualizarDatalistFuncionariosPrivado() {
+            const dl = document.getElementById('priv-funcionarios-datalist');
+            if (!dl) return;
+            const ativos = (Array.isArray(funcionarios) ? funcionarios : [])
+                .filter(f => (f.situacao || 'ativo') !== 'dispensado');
+            dl.innerHTML = ativos.map(f => {
+                const mat = escaparHtmlRelatorio(String(f.cadastro || ''));
+                const nome = escaparHtmlRelatorio(String(f.nome || ''));
+                const cargo = escaparHtmlRelatorio(String(f.cargo || ''));
+                return `<option value="${mat}" label="${mat} - ${nome} (${cargo})"></option>`;
+            }).join('');
+        }
+
+        function buscarColaboradorLocalPrivado(termo) {
+            const q = String(termo || '').trim().toLowerCase();
+            if (!q || !Array.isArray(funcionarios)) return null;
+            return funcionarios.find(f => String(f.cadastro || '').trim().toLowerCase() === q)
+                || funcionarios.find(f => String(f.nome || '').trim().toLowerCase() === q)
+                || null;
+        }
+
+        function preencherColaboradorPorInput(prefixo) {
+            const matEl = document.getElementById(`${prefixo}-matricula`);
+            if (!matEl) return;
+            const func = buscarColaboradorLocalPrivado(matEl.value);
+            if (!func) return;
+            const nomeEl = document.getElementById(`${prefixo}-nome`);
+            const funcaoEl = document.getElementById(`${prefixo}-funcao`);
+            const frenteEl = document.getElementById(`${prefixo}-frente`);
+            matEl.value = String(func.cadastro || matEl.value);
+            if (nomeEl) nomeEl.value = func.nome || '';
+            if (funcaoEl) funcaoEl.value = func.cargo || '';
+            if (frenteEl) frenteEl.value = func.frente || '';
+        }
+
+        async function carregarDadosPrivadosOwnerDB(forcar = false) {
+            if (!isOwnerSession()) {
+                limparDadosPrivadosOwner();
+                return false;
+            }
+            if (!fbDb) {
+                showMessage('Banco Firebase indisponível para carregar dados privados.', 'warning');
+                return false;
+            }
+            if (privateOwnerDataLoaded && !forcar) return true;
+
+            try {
+                const [snapBOs, snapPun, snapProb] = await Promise.all([
+                    fbDb.ref('privado_owner/bos').once('value'),
+                    fbDb.ref('privado_owner/punicoes').once('value'),
+                    fbDb.ref('privado_owner/colaboradores_problema').once('value')
+                ]);
+
+                ocorrenciasBOs = snapshotToEntries(snapBOs).map(({ key, val }) => ({
+                    ...val,
+                    id: String(val.id || key)
+                })).sort((a, b) => String(b.data || b.criado_em || '').localeCompare(String(a.data || a.criado_em || '')));
+
+                punicoesDisciplinares = snapshotToEntries(snapPun).map(({ key, val }) => ({
+                    ...val,
+                    id: String(val.id || key)
+                })).sort((a, b) => String(b.data || b.criado_em || '').localeCompare(String(a.data || a.criado_em || '')));
+
+                colaboradoresProblema = snapshotToEntries(snapProb).map(({ key, val }) => ({
+                    ...val,
+                    id: String(val.id || key)
+                })).sort((a, b) => String(b.criado_em || '').localeCompare(String(a.criado_em || '')));
+
+                privateOwnerDataLoaded = true;
+                renderSecaoOcorrenciasPrivada();
+                return true;
+            } catch (err) {
+                console.error('Erro ao carregar módulo privado:', err);
+                showMessage('Erro ao carregar dados privados: ' + (err && err.message ? err.message : String(err)), 'error');
+                return false;
+            }
+        }
+
+        async function entrarAbaOcorrenciasPrivada() {
+            if (!isOwnerSession()) {
+                limparDadosPrivadosOwner();
+                return;
+            }
+            atualizarDatalistFuncionariosPrivado();
+            if (!privateOwnerDataLoaded) {
+                await carregarDadosPrivadosOwnerDB();
+            }
+            renderSecaoOcorrenciasPrivada();
+        }
+
+        function mudarSubtabOcorrencias(subtab) {
+            if (!isOwnerSession()) return;
+            ['bo', 'punicoes', 'problema'].forEach(key => {
+                const pane = document.getElementById(`subtab-${key}`);
+                const btn = document.getElementById(`subtab-btn-${key}`);
+                const ativo = key === subtab;
+                if (pane) pane.classList.toggle('hidden', !ativo);
+                if (btn) {
+                    if (ativo) {
+                        btn.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-[#5D5CDE] text-white transition';
+                    } else {
+                        btn.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition';
+                    }
+                }
+            });
+        }
+
+        function formatarMoedaBR(valor) {
+            const num = parseFloat(valor || 0);
+            if (!isFinite(num)) return 'R$ 0,00';
+            return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function renderSecaoOcorrenciasPrivada() {
+            if (!isOwnerSession()) return;
+            const kpiBOs = document.getElementById('priv-kpi-bos');
+            const kpiPun = document.getElementById('priv-kpi-punicoes');
+            const kpiProb = document.getElementById('priv-kpi-problema');
+            const kpiDeb = document.getElementById('priv-kpi-debitos');
+            if (kpiBOs) kpiBOs.textContent = String(ocorrenciasBOs.length);
+            if (kpiPun) kpiPun.textContent = String(punicoesDisciplinares.length);
+            if (kpiProb) kpiProb.textContent = String(colaboradoresProblema.length);
+            if (kpiDeb) {
+                const totalDebito = ocorrenciasBOs.reduce((acc, b) => acc + (parseFloat(b.valorDebitar) || 0), 0);
+                kpiDeb.textContent = formatarMoedaBR(totalDebito);
+            }
+
+            renderListaBOs();
+            renderListaPunicoes();
+            renderListaColaboradoresProblema();
+        }
+
+        function renderListaBOs() {
+            const tbody = document.getElementById('bo-lista-tbody');
+            if (!tbody || !isOwnerSession()) return;
+
+            const q = (document.getElementById('bo-busca')?.value || '').trim().toLowerCase();
+            const natFiltro = document.getElementById('bo-filtro-natureza')?.value || '';
+            const gravFiltro = document.getElementById('bo-filtro-gravidade')?.value || '';
+
+            const filtrados = ocorrenciasBOs.filter(b => {
+                if (natFiltro && !(Array.isArray(b.naturezas) && b.naturezas.includes(natFiltro))) return false;
+                if (gravFiltro && b.gravidade !== gravFiltro) return false;
+                if (q) {
+                    const envStr = (b.envolvidos || []).map(e => `${e.registro || ''} ${e.nome || ''} ${e.funcao || ''}`).join(' ');
+                    const eqStr = (b.equipamentos || []).map(eq => `${eq.frota || ''} ${eq.descricao || ''}`).join(' ');
+                    const blob = `${b.numero || ''} ${b.emitente || ''} ${b.localOcorrencia || ''} ${b.descricao || ''} ${envStr} ${eqStr}`.toLowerCase();
+                    if (!blob.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500 dark:text-gray-400">Nenhum B.O. encontrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(b => {
+                const envolvidosHtml = (b.envolvidos || [])
+                    .filter(e => e && (e.nome || e.registro))
+                    .map(e => `<div><span class="font-medium">${escaparHtmlRelatorio(e.nome || '-')}</span> <span class="text-xs text-gray-500">(${escaparHtmlRelatorio(e.registro || 'S/R')})${e.debito ? ' • Déb: ' + escaparHtmlRelatorio(e.debito) : ''}</span></div>`)
+                    .join('') || '<span class="text-gray-400">-</span>';
+
+                const eqHtml = (b.equipamentos || [])
+                    .filter(eq => eq && (eq.frota || eq.descricao))
+                    .map(eq => `<div><span class="font-semibold">${escaparHtmlRelatorio(eq.frota || '-')}</span> ${escaparHtmlRelatorio(eq.descricao || '')}</div>`)
+                    .join('') || '<span class="text-gray-400">-</span>';
+
+                const gravBadge = b.gravidade === 'Grande'
+                    ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
+                    : (b.gravidade === 'Média' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300');
+
+                const natStr = Array.isArray(b.naturezas) && b.naturezas.length > 0 ? b.naturezas.join(', ') : '-';
+                const idEsc = escaparHtmlRelatorio(b.id);
+
+                return `
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                        <td class="px-3 py-2.5 font-bold text-gray-900 dark:text-white whitespace-nowrap">${escaparHtmlRelatorio(b.numero || '-')}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300">${escaparHtmlRelatorio(formatarDataParaExibicao(b.data))}<div class="text-xs text-gray-500">${escaparHtmlRelatorio(b.hora || '')}</div></td>
+                        <td class="px-3 py-2.5 text-gray-800 dark:text-gray-200">${escaparHtmlRelatorio(natStr)}</td>
+                        <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${gravBadge}">${escaparHtmlRelatorio(b.gravidade || '-')}</span></td>
+                        <td class="px-3 py-2.5 text-gray-800 dark:text-gray-200">${envolvidosHtml}</td>
+                        <td class="px-3 py-2.5 text-gray-800 dark:text-gray-200">${eqHtml}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap font-semibold text-gray-900 dark:text-white">${formatarMoedaBR(b.valorDebitar)}</td>
+                        <td class="px-3 py-2.5 text-right whitespace-nowrap no-print">
+                            <button type="button" onclick="visualizarBO('${idEsc}')" class="px-2 py-1 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded mr-1" title="Visualizar Modelo 2 Páginas"><i class="fas fa-eye"></i></button>
+                            <button type="button" onclick="imprimirBO('${idEsc}')" class="px-2 py-1 text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded mr-1" title="Imprimir B.O. (2 Páginas)"><i class="fas fa-print"></i></button>
+                            <button type="button" onclick="abrirModalBO('${idEsc}')" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 hover:bg-amber-100 rounded mr-1" title="Editar"><i class="fas fa-edit"></i></button>
+                            <button type="button" onclick="confirmarExcluirBO('${idEsc}')" class="px-2 py-1 text-xs bg-red-50 text-red-700 hover:bg-red-100 rounded" title="Excluir"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function gerarProximoNumeroBO() {
+            const ano = new Date().getFullYear();
+            let maior = 0;
+            ocorrenciasBOs.forEach(b => {
+                const m = String(b.numero || '').match(/^(\d+)/);
+                if (m) {
+                    const n = parseInt(m[1], 10);
+                    if (n > maior) maior = n;
+                }
+            });
+            return `${String(maior + 1).padStart(3, '0')}/${ano}`;
+        }
+
+        function renderLinhasInputsBO(envolvidos = [], equipamentos = []) {
+            const envTbody = document.getElementById('bo-envolvidos-inputs');
+            if (envTbody) {
+                let htmlEnv = '';
+                for (let i = 0; i < 5; i++) {
+                    const row = envolvidos[i] || {};
+                    htmlEnv += `
+                        <tr class="border-t border-gray-200 dark:border-gray-700">
+                            <td class="p-1.5 font-bold text-center text-gray-600 dark:text-gray-300">${i + 1}º</td>
+                            <td class="p-1.5"><input type="text" id="bo-env-reg-${i}" list="priv-funcionarios-datalist" oninput="autoPreencherEnvolvidoBO(${i})" value="${escaparHtmlRelatorio(row.registro || '')}" placeholder="Matrícula" class="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs dark:bg-gray-700 dark:text-white"></td>
+                            <td class="p-1.5"><input type="text" id="bo-env-nome-${i}" value="${escaparHtmlRelatorio(row.nome || '')}" placeholder="Nome completo" class="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs dark:bg-gray-700 dark:text-white"></td>
+                            <td class="p-1.5"><input type="text" id="bo-env-func-${i}" value="${escaparHtmlRelatorio(row.funcao || '')}" placeholder="Função" class="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs dark:bg-gray-700 dark:text-white"></td>
+                            <td class="p-1.5">
+                                <select id="bo-env-deb-${i}" class="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs dark:bg-gray-700 dark:text-white">
+                                    <option value="" ${!row.debito ? 'selected' : ''}>-</option>
+                                    <option value="Sim" ${row.debito === 'Sim' ? 'selected' : ''}>Sim</option>
+                                    <option value="Não" ${row.debito === 'Não' ? 'selected' : ''}>Não</option>
+                                </select>
+                            </td>
+                        </tr>`;
+                }
+                envTbody.innerHTML = htmlEnv;
+            }
+
+            const eqTbody = document.getElementById('bo-equipamentos-inputs');
+            if (eqTbody) {
+                let htmlEq = '';
+                for (let i = 0; i < 5; i++) {
+                    const eq = equipamentos[i] || {};
+                    const opcoesLocal = ['<option value="">-- Selecione --</option>']
+                        .concat(BO_LOCAIS_LEGENDA.map(l => `<option value="${l.codigo}" ${String(eq.localCodigo || '') === l.codigo ? 'selected' : ''}>${l.label}</option>`))
+                        .join('');
+                    htmlEq += `
+                        <tr class="border-t border-gray-200 dark:border-gray-700">
+                            <td class="p-1.5 font-bold text-center text-gray-600 dark:text-gray-300">${i + 1}</td>
+                            <td class="p-1.5"><input type="text" id="bo-eq-frota-${i}" value="${escaparHtmlRelatorio(eq.frota || '')}" placeholder="Nº Frota" class="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs dark:bg-gray-700 dark:text-white"></td>
+                            <td class="p-1.5"><input type="text" id="bo-eq-desc-${i}" value="${escaparHtmlRelatorio(eq.descricao || '')}" placeholder="Veículo / Implemento / Equipamento" class="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs dark:bg-gray-700 dark:text-white"></td>
+                            <td class="p-1.5"><select id="bo-eq-local-${i}" class="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs dark:bg-gray-700 dark:text-white">${opcoesLocal}</select></td>
+                        </tr>`;
+                }
+                eqTbody.innerHTML = htmlEq;
+            }
+        }
+
+        function autoPreencherEnvolvidoBO(idx) {
+            const regEl = document.getElementById(`bo-env-reg-${idx}`);
+            if (!regEl) return;
+            const func = buscarColaboradorLocalPrivado(regEl.value);
+            if (!func) return;
+            regEl.value = String(func.cadastro || regEl.value);
+            const nomeEl = document.getElementById(`bo-env-nome-${idx}`);
+            const funcEl = document.getElementById(`bo-env-func-${idx}`);
+            if (nomeEl) nomeEl.value = func.nome || '';
+            if (funcEl) funcEl.value = func.cargo || '';
+        }
+
+        function renderPreviewFotosBO() {
+            const box = document.getElementById('bo-fotos-preview');
+            if (!box) return;
+            if (!boFotosEdicao || boFotosEdicao.length === 0) {
+                box.innerHTML = '';
+                return;
+            }
+            box.innerHTML = boFotosEdicao.map((src, idx) => `
+                <div class="relative border border-gray-300 dark:border-gray-600 rounded p-1 bg-white">
+                    <img src="${src}" alt="Croqui/Foto ${idx + 1}" class="h-24 w-32 object-contain">
+                    <button type="button" onclick="removerFotoBOEdicao(${idx})" class="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center">&times;</button>
+                </div>`).join('');
+        }
+
+        function removerFotoBOEdicao(idx) {
+            boFotosEdicao.splice(idx, 1);
+            renderPreviewFotosBO();
+        }
+
+        async function processarFotosBOInput(input) {
+            const files = Array.from(input?.files || []);
+            if (files.length === 0) return;
+            for (const file of files) {
+                if (boFotosEdicao.length >= 4) {
+                    showMessage('Limite de 4 imagens por B.O. atingido.', 'warning');
+                    break;
+                }
+                try {
+                    const dataUrl = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onerror = reject;
+                        reader.onload = () => {
+                            const img = new Image();
+                            img.onerror = reject;
+                            img.onload = () => {
+                                const maxDim = 900;
+                                let w = img.width;
+                                let h = img.height;
+                                if (w > maxDim || h > maxDim) {
+                                    const ratio = Math.min(maxDim / w, maxDim / h);
+                                    w = Math.round(w * ratio);
+                                    h = Math.round(h * ratio);
+                                }
+                                const canvas = document.createElement('canvas');
+                                canvas.width = w;
+                                canvas.height = h;
+                                const ctx = canvas.getContext('2d');
+                                ctx.drawImage(img, 0, 0, w, h);
+                                resolve(canvas.toDataURL('image/jpeg', 0.72));
+                            };
+                            img.src = reader.result;
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                    boFotosEdicao.push(dataUrl);
+                } catch (e) {
+                    console.error('Erro ao processar imagem do B.O.:', e);
+                }
+            }
+            if (input) input.value = '';
+            renderPreviewFotosBO();
+        }
+
+        function abrirModalBO(boId = null, prefillColab = null) {
+            if (!isOwnerSession()) { showMessage('Acesso restrito ao proprietário.', 'error'); return; }
+            atualizarDatalistFuncionariosPrivado();
+            const modal = document.getElementById('modal-bo');
+            const form = document.getElementById('form-bo');
+            if (form) form.reset();
+            boFotosEdicao = [];
+
+            const bo = boId ? ocorrenciasBOs.find(x => x.id === boId) : null;
+            document.getElementById('modal-bo-titulo').textContent = bo
+                ? `Editar B.O. Nº ${bo.numero || ''}`
+                : 'Novo Boletim Interno de Ocorrência de Trânsito';
+            document.getElementById('bo-id').value = bo ? bo.id : '';
+            document.getElementById('bo-numero').value = bo ? (bo.numero || '') : gerarProximoNumeroBO();
+            document.getElementById('bo-data').value = bo ? (bo.data || '') : new Date().toISOString().split('T')[0];
+            document.getElementById('bo-hora').value = bo ? (bo.hora || '') : '';
+            document.getElementById('bo-emitente').value = bo ? (bo.emitente || '') : '';
+
+            const naturezas = bo && Array.isArray(bo.naturezas) ? bo.naturezas : [];
+            document.querySelectorAll('input[name="bo-natureza"]').forEach(cb => {
+                cb.checked = naturezas.includes(cb.value);
+            });
+
+            const envolvidosInit = bo && Array.isArray(bo.envolvidos) ? bo.envolvidos : (prefillColab ? [{
+                registro: String(prefillColab.matricula || ''),
+                nome: prefillColab.nome || '',
+                funcao: prefillColab.funcao || '',
+                debito: ''
+            }] : []);
+            renderLinhasInputsBO(envolvidosInit, bo && Array.isArray(bo.equipamentos) ? bo.equipamentos : []);
+
+            document.getElementById('bo-pavimento').value = bo ? (bo.pavimento || '') : '';
+            document.getElementById('bo-condicoes-local').value = bo ? (bo.condicoesLocal || '') : '';
+            document.getElementById('bo-local-ocorrencia').value = bo ? (bo.localOcorrencia || '') : '';
+            const grav = bo && bo.gravidade ? bo.gravidade : 'Pequena';
+            const gravRadio = document.querySelector(`input[name="bo-gravidade"][value="${grav}"]`);
+            if (gravRadio) gravRadio.checked = true;
+
+            document.getElementById('bo-danos').value = bo ? (bo.danos || '') : '';
+            document.getElementById('bo-causa').value = bo ? (bo.causa || '') : '';
+            document.getElementById('bo-descricao').value = bo ? (bo.descricao || '') : '';
+            document.getElementById('bo-punicao-texto').value = bo ? (bo.punicaoTexto || '') : '';
+            document.getElementById('bo-parecer-comissao').value = bo ? (bo.parecerComissao || '') : '';
+            document.getElementById('bo-valor-real').value = bo && bo.valorReal !== undefined && bo.valorReal !== '' ? bo.valorReal : '';
+            document.getElementById('bo-resp-orcamento').value = bo ? (bo.responsavelOrcamento || '') : '';
+            document.getElementById('bo-valor-debitar').value = bo && bo.valorDebitar !== undefined && bo.valorDebitar !== '' ? bo.valorDebitar : '';
+            document.getElementById('bo-parcelas').value = bo && bo.parcelas !== undefined && bo.parcelas !== '' ? bo.parcelas : '';
+            document.getElementById('bo-desc-comissao').checked = !!(bo && bo.descontarComissao);
+            document.getElementById('bo-desc-salario').checked = !!(bo && bo.descontarSalario);
+
+            if (bo && Array.isArray(bo.fotos)) boFotosEdicao = [...bo.fotos];
+            renderPreviewFotosBO();
+            if (modal) modal.classList.add('active');
+        }
+
+        function fecharModalBO() {
+            const modal = document.getElementById('modal-bo');
+            if (modal) modal.classList.remove('active');
+        }
+
+        async function salvarBOForm(event) {
+            event.preventDefault();
+            if (!isOwnerSession() || !fbDb) {
+                showMessage('Acesso restrito ao proprietário ou banco indisponível.', 'error');
+                return;
+            }
+            const existenteId = (document.getElementById('bo-id').value || '').trim();
+            const naturezas = Array.from(document.querySelectorAll('input[name="bo-natureza"]:checked')).map(c => c.value);
+            const gravEl = document.querySelector('input[name="bo-gravidade"]:checked');
+
+            const envolvidos = [];
+            for (let i = 0; i < 5; i++) {
+                const registro = (document.getElementById(`bo-env-reg-${i}`)?.value || '').trim();
+                const nome = (document.getElementById(`bo-env-nome-${i}`)?.value || '').trim();
+                const funcao = (document.getElementById(`bo-env-func-${i}`)?.value || '').trim();
+                const debito = (document.getElementById(`bo-env-deb-${i}`)?.value || '').trim();
+                if (registro || nome || funcao || debito) {
+                    envolvidos.push({ registro, nome, funcao, debito });
+                }
+            }
+
+            const equipamentos = [];
+            for (let i = 0; i < 5; i++) {
+                const frota = (document.getElementById(`bo-eq-frota-${i}`)?.value || '').trim();
+                const descricao = (document.getElementById(`bo-eq-desc-${i}`)?.value || '').trim();
+                const localCodigo = (document.getElementById(`bo-eq-local-${i}`)?.value || '').trim();
+                if (frota || descricao || localCodigo) {
+                    equipamentos.push({ frota, descricao, localCodigo });
+                }
+            }
+
+            const ref = existenteId
+                ? fbDb.ref(`privado_owner/bos/${existenteId}`)
+                : fbDb.ref('privado_owner/bos').push();
+            const idStr = existenteId || ref.key;
+            const anterior = existenteId ? ocorrenciasBOs.find(x => x.id === existenteId) : null;
+            const nowIso = new Date().toISOString();
+
+            const payload = sanitizeFirebasePayload({
+                id: idStr,
+                numero: (document.getElementById('bo-numero').value || '').trim(),
+                data: document.getElementById('bo-data').value || '',
+                hora: document.getElementById('bo-hora').value || '',
+                emitente: (document.getElementById('bo-emitente').value || '').trim(),
+                naturezas,
+                envolvidos,
+                equipamentos,
+                pavimento: (document.getElementById('bo-pavimento').value || '').trim(),
+                condicoesLocal: (document.getElementById('bo-condicoes-local').value || '').trim(),
+                localOcorrencia: (document.getElementById('bo-local-ocorrencia').value || '').trim(),
+                gravidade: gravEl ? gravEl.value : 'Pequena',
+                danos: (document.getElementById('bo-danos').value || '').trim(),
+                causa: (document.getElementById('bo-causa').value || '').trim(),
+                descricao: (document.getElementById('bo-descricao').value || '').trim(),
+                punicaoTexto: (document.getElementById('bo-punicao-texto').value || '').trim(),
+                fotos: boFotosEdicao,
+                parecerComissao: (document.getElementById('bo-parecer-comissao').value || '').trim(),
+                valorReal: document.getElementById('bo-valor-real').value || '',
+                responsavelOrcamento: (document.getElementById('bo-resp-orcamento').value || '').trim(),
+                valorDebitar: document.getElementById('bo-valor-debitar').value || '',
+                parcelas: document.getElementById('bo-parcelas').value || '',
+                descontarComissao: !!document.getElementById('bo-desc-comissao').checked,
+                descontarSalario: !!document.getElementById('bo-desc-salario').checked,
+                criado_em: anterior && anterior.criado_em ? anterior.criado_em : nowIso,
+                atualizado_em: nowIso,
+                owner_email: OWNER_EMAIL
+            });
+
+            try {
+                await ref.set(payload);
+                const idx = ocorrenciasBOs.findIndex(x => x.id === idStr);
+                if (idx >= 0) ocorrenciasBOs[idx] = payload;
+                else ocorrenciasBOs.unshift(payload);
+                fecharModalBO();
+                renderSecaoOcorrenciasPrivada();
+                showMessage('B.O. salvo com sucesso na área privada!', 'success');
+            } catch (err) {
+                console.error('Erro ao salvar B.O.:', err);
+                showMessage('Erro ao salvar B.O.: ' + (err && err.message ? err.message : String(err)), 'error');
+            }
+        }
+
+        function confirmarExcluirBO(id) {
+            if (!isOwnerSession()) return;
+            const bo = ocorrenciasBOs.find(x => x.id === id);
+            mostrarModalConfirmacao(
+                'Excluir B.O.',
+                `Deseja excluir permanentemente o B.O. Nº ${bo ? bo.numero : id}?`,
+                async () => {
+                    try {
+                        await fbDb.ref(`privado_owner/bos/${id}`).remove();
+                        ocorrenciasBOs = ocorrenciasBOs.filter(x => x.id !== id);
+                        renderSecaoOcorrenciasPrivada();
+                        showMessage('B.O. excluído.', 'success');
+                    } catch (err) {
+                        showMessage('Erro ao excluir B.O.: ' + (err && err.message ? err.message : String(err)), 'error');
+                    }
+                }
+            );
+        }
+
+        function gerarHtmlOficialBO(bo) {
+            const natSet = new Set(Array.isArray(bo.naturezas) ? bo.naturezas : []);
+            const markBox = (cond) => cond ? '&#9746;' : '&#9744;';
+            const esc = (v) => escaparHtmlRelatorio(v || '');
+
+            let linhasEnv = '';
+            for (let i = 0; i < 5; i++) {
+                const e = (bo.envolvidos && bo.envolvidos[i]) || {};
+                linhasEnv += `
+                    <tr>
+                        <td style="border:1px solid #000; padding:4px 6px; text-align:center; font-weight:bold;">${i + 1}º</td>
+                        <td style="border:1px solid #000; padding:4px 6px;">${esc(e.nome)}</td>
+                        <td style="border:1px solid #000; padding:4px 6px; text-align:center;">${esc(e.registro)}</td>
+                        <td style="border:1px solid #000; padding:4px 6px;">${esc(e.funcao)}</td>
+                        <td style="border:1px solid #000; padding:4px 6px; text-align:center;">${esc(e.debito)}</td>
+                    </tr>`;
+            }
+
+            let linhasEq = '';
+            for (let i = 0; i < 5; i++) {
+                const eq = (bo.equipamentos && bo.equipamentos[i]) || {};
+                const locObj = BO_LOCAIS_LEGENDA.find(l => l.codigo === String(eq.localCodigo || ''));
+                linhasEq += `
+                    <tr>
+                        <td style="border:1px solid #000; padding:4px 6px; text-align:center; font-weight:bold;">${i + 1}</td>
+                        <td style="border:1px solid #000; padding:4px 6px; text-align:center;">${esc(eq.frota)}</td>
+                        <td style="border:1px solid #000; padding:4px 6px;">${esc(eq.descricao)}</td>
+                        <td style="border:1px solid #000; padding:4px 6px; text-align:center;">${locObj ? esc(locObj.label) : ''}</td>
+                    </tr>`;
+            }
+
+            const fotosHtml = Array.isArray(bo.fotos) && bo.fotos.length > 0
+                ? bo.fotos.map((src, i) => `<img src="${src}" alt="Croqui/Foto ${i + 1}" style="max-height:190px; max-width:48%; object-fit:contain; border:1px solid #ccc; margin:4px;">`).join('')
+                : '<div style="height:175px; display:flex; align-items:center; justify-content:center; color:#777; font-size:11px;">(Espaço reservado para croqui ou fotos do acidente)</div>';
+
+            return `
+                <div class="bo-print-page" style="background:#fff; color:#000; font-family:Arial,Helvetica,sans-serif; font-size:11px; line-height:1.35;">
+                    <!-- PÁGINA 1 -->
+                    <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:6px;">
+                        <tr>
+                            <td style="border:1px solid #000; padding:8px; width:28%; text-align:center; font-weight:bold; font-size:14px;">USINA CAMBUÍ</td>
+                            <td style="border:1px solid #000; padding:8px; text-align:center; font-weight:bold; font-size:13px;">BOLETIM INTERNO DE OCORRÊNCIA DE TRÂNSITO</td>
+                            <td style="border:1px solid #000; padding:6px 8px; width:24%; font-size:11px;">
+                                <div><strong>Nº B.O.:</strong> ${esc(bo.numero)}</div>
+                                <div><strong>Data:</strong> ${esc(formatarDataParaExibicao(bo.data))}</div>
+                                <div><strong>Hora:</strong> ${esc(bo.hora)}</div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="border:1px solid #000; padding:5px 8px;">
+                                <strong>Natureza do B.O.:</strong> &nbsp;
+                                ${markBox(natSet.has('Danos'))} Danos &nbsp;&nbsp;
+                                ${markBox(natSet.has('Perda'))} Perda &nbsp;&nbsp;
+                                ${markBox(natSet.has('Furtos'))} Furtos &nbsp;&nbsp;
+                                ${markBox(natSet.has('Outros'))} Outros
+                            </td>
+                            <td style="border:1px solid #000; padding:5px 8px;">
+                                <strong>Nome Emitente:</strong> ${esc(bo.emitente)}
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:6px;">
+                        <thead>
+                            <tr style="background:#eaeaea;">
+                                <th colspan="5" style="border:1px solid #000; padding:4px 6px; text-align:center; font-size:11px;">FUNCIONÁRIOS ENVOLVIDOS</th>
+                            </tr>
+                            <tr style="background:#f5f5f5;">
+                                <th style="border:1px solid #000; padding:4px; width:36px;">Ord.</th>
+                                <th style="border:1px solid #000; padding:4px; text-align:left;">Nomes</th>
+                                <th style="border:1px solid #000; padding:4px; width:95px;">Registro Nº</th>
+                                <th style="border:1px solid #000; padding:4px; text-align:left; width:170px;">Função</th>
+                                <th style="border:1px solid #000; padding:4px; width:75px;">Débito</th>
+                            </tr>
+                        </thead>
+                        <tbody>${linhasEnv}</tbody>
+                    </table>
+
+                    <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:6px;">
+                        <thead>
+                            <tr style="background:#eaeaea;">
+                                <th colspan="4" style="border:1px solid #000; padding:4px 6px; text-align:center; font-size:11px;">EQUIPAMENTOS ENVOLVIDOS</th>
+                            </tr>
+                            <tr style="background:#f5f5f5;">
+                                <th style="border:1px solid #000; padding:4px; width:36px;">Nº</th>
+                                <th style="border:1px solid #000; padding:4px; width:100px;">Nº Frota</th>
+                                <th style="border:1px solid #000; padding:4px; text-align:left;">Descrição / Equipamento</th>
+                                <th style="border:1px solid #000; padding:4px; width:130px;">Local</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${linhasEq}
+                            <tr>
+                                <td colspan="4" style="border:1px solid #000; padding:4px 6px; font-size:9.5px; background:#fafafa;">
+                                    1 - J . M &nbsp;|&nbsp; 2 - Prima &nbsp;|&nbsp; 3 - VVAA &nbsp;|&nbsp; 4 - Panor. &nbsp;|&nbsp; 5 - Floresta &nbsp;|&nbsp; 6 - Cambui &nbsp;|&nbsp; 7 - 7 Ilhas &nbsp;|&nbsp; 8 - WB &nbsp;|&nbsp; 9 - GRM &nbsp;|&nbsp; 10 - Terceiros
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <table style="width:100%; border-collapse:collapse; border:2px solid #000;">
+                        <tr style="background:#eaeaea;">
+                            <th colspan="2" style="border:1px solid #000; padding:4px 6px; text-align:center; font-size:11px;">CONDIÇÕES DE TRABALHO E OCORRÊNCIA</th>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid #000; padding:5px 8px; width:50%;"><strong>TIPO DE PAVIMENTO:</strong> ${esc(bo.pavimento)}</td>
+                            <td style="border:1px solid #000; padding:5px 8px; width:50%;"><strong>CONDIÇÕES DO LOCAL:</strong> ${esc(bo.condicoesLocal)}</td>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid #000; padding:5px 8px;"><strong>Local da Ocorrência:</strong> ${esc(bo.localOcorrencia)}</td>
+                            <td style="border:1px solid #000; padding:5px 8px;">
+                                <strong>GRAVIDADE DA FALHA:</strong> &nbsp;
+                                ${markBox(bo.gravidade === 'Pequena')} Pequena &nbsp;&nbsp;
+                                ${markBox(bo.gravidade === 'Média')} Média &nbsp;&nbsp;
+                                ${markBox(bo.gravidade === 'Grande')} Grande
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="border:1px solid #000; padding:6px 8px; min-height:38px;">
+                                <strong>Danos Causados:</strong><br>${esc(bo.danos).replace(/\n/g, '<br>')}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="border:1px solid #000; padding:6px 8px; min-height:38px;">
+                                <strong>Causa / Conseqüência da Quebra:</strong><br>${esc(bo.causa).replace(/\n/g, '<br>')}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="border:1px solid #000; padding:6px 8px; min-height:68px;">
+                                <strong>Descrição da Ocorrência:</strong><br>${esc(bo.descricao).replace(/\n/g, '<br>')}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="border:1px solid #000; padding:6px 8px; min-height:42px;">
+                                <strong>PUNIÇÃO DISCIPLINAR:</strong><br>${esc(bo.punicaoTexto).replace(/\n/g, '<br>')}
+                            </td>
+                        </tr>
+                    </table>
+                    <div style="text-align:right; font-size:9px; color:#555; margin-top:4px;">Página 1 de 2 — B.O. Nº ${esc(bo.numero)}</div>
+                </div>
+
+                <div class="bo-print-page" style="background:#fff; color:#000; font-family:Arial,Helvetica,sans-serif; font-size:11px; line-height:1.35; border-top:2px dashed #ccc;">
+                    <!-- PÁGINA 2 -->
+                    <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:8px;">
+                        <tr style="background:#eaeaea;">
+                            <th style="border:1px solid #000; padding:5px 8px; text-align:center;">CROQUI OU FOTOS DO ACIDENTE — B.O. Nº ${esc(bo.numero)}</th>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid #000; padding:8px; text-align:center; min-height:190px; vertical-align:middle;">
+                                <div style="display:flex; flex-wrap:wrap; justify-content:center; align-items:center;">${fotosHtml}</div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:8px;">
+                        <tr style="background:#eaeaea;">
+                            <th style="border:1px solid #000; padding:5px 8px; text-align:center;">ESPAÇO PARA USO DA COMISSÃO AVALIADORA</th>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid #000; padding:8px; min-height:70px;">
+                                <strong>Parecer Comissão: (apontar no nome dos envolvidos débitos Sim ou Não)</strong><br><br>
+                                ${esc(bo.parecerComissao).replace(/\n/g, '<br>')}
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table style="width:100%; border-collapse:collapse; border:2px solid #000; margin-bottom:8px;">
+                        <tr style="background:#eaeaea;">
+                            <th colspan="4" style="border:1px solid #000; padding:5px 8px; text-align:center;">RESSARCIMENTO DO VALOR DO DANO</th>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid #000; padding:6px 8px; width:25%;"><strong>Valor Real do Dano:</strong><br>${bo.valorReal ? formatarMoedaBR(bo.valorReal) : 'R$ ___________'}</td>
+                            <td style="border:1px solid #000; padding:6px 8px; width:25%;"><strong>Responsável orçamento:</strong><br>${esc(bo.responsavelOrcamento) || '________________'}</td>
+                            <td style="border:1px solid #000; padding:6px 8px; width:25%;"><strong>Valor a Débitar R$:</strong><br>${bo.valorDebitar ? formatarMoedaBR(bo.valorDebitar) : 'R$ ___________'}</td>
+                            <td style="border:1px solid #000; padding:6px 8px; width:25%;">
+                                <strong>N.º Parcelas:</strong> ${esc(bo.parcelas) || '____'}<br>
+                                <strong>Descontar:</strong> ${markBox(bo.descontarComissao)} Comissão &nbsp; ${markBox(bo.descontarSalario)} Salário
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="4" style="border:1px solid #000; padding:10px 8px;">
+                                <div style="font-weight:bold; margin-bottom:26px;">Visto membros comissão:</div>
+                                <div style="display:flex; justify-content:space-between; gap:16px; text-align:center; padding-top:8px;">
+                                    <div style="flex:1; border-top:1px solid #000; padding-top:4px;">Depto Automotivo/Manutenção</div>
+                                    <div style="flex:1; border-top:1px solid #000; padding-top:4px;">Diretoria</div>
+                                    <div style="flex:1; border-top:1px solid #000; padding-top:4px;">Encarregado do Setor</div>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table style="width:100%; border-collapse:collapse; border:2px solid #000;">
+                        <tr style="background:#eaeaea;">
+                            <th style="border:1px solid #000; padding:5px 8px; text-align:center;">RECONHECIMENTO DE DÍVIDA E AUTORIZAÇÃO DE DÉBITO</th>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid #000; padding:10px 10px; font-size:10.5px; text-align:justify;">
+                                <p style="margin-bottom:14px;">
+                                    Reconhecemos como líquida e certa a dívida acima descrita, autorizando a <strong>Vale do Verdão S.A.</strong> a proceder o desconto em nossa remuneração mensal / comissão / verbas rescisórias, conforme apurado e deliberado pela Comissão Avaliadora deste Boletim Interno de Ocorrência de Trânsito, nos termos do Art. 462, § 1º da CLT.
+                                </p>
+                                <div style="margin-top:18px; line-height:2.2;">
+                                    <div>1º = _______________________________________________________ &nbsp;&nbsp; Data: ____/____/______</div>
+                                    <div>2º = _______________________________________________________ &nbsp;&nbsp; Data: ____/____/______</div>
+                                    <div>3º = _______________________________________________________ &nbsp;&nbsp; Data: ____/____/______</div>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                    <div style="text-align:right; font-size:9px; color:#555; margin-top:4px;">Página 2 de 2 — B.O. Nº ${esc(bo.numero)}</div>
+                </div>`;
+        }
+
+        function visualizarBO(id) {
+            if (!isOwnerSession()) return;
+            const bo = ocorrenciasBOs.find(x => x.id === id);
+            if (!bo) return;
+            const modal = document.getElementById('modal-bo-visualizar');
+            const cont = document.getElementById('bo-visualizar-conteudo');
+            const btnPrint = document.getElementById('btn-imprimir-bo-modal');
+            if (cont) cont.innerHTML = gerarHtmlOficialBO(bo);
+            if (btnPrint) btnPrint.onclick = () => imprimirBO(id);
+            if (modal) modal.classList.add('active');
+        }
+
+        function fecharModalVisualizarBO() {
+            const modal = document.getElementById('modal-bo-visualizar');
+            if (modal) modal.classList.remove('active');
+        }
+
+        function imprimirBO(id) {
+            if (!isOwnerSession()) return;
+            const bo = ocorrenciasBOs.find(x => x.id === id);
+            if (!bo) return;
+            const sheet = document.getElementById('bo-print-sheet');
+            if (!sheet) return;
+            sheet.innerHTML = gerarHtmlOficialBO(bo);
+            sheet.classList.remove('hidden');
+            document.body.classList.add('printing-bo');
+
+            const cleanup = () => {
+                document.body.classList.remove('printing-bo');
+                sheet.classList.add('hidden');
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+            setTimeout(() => {
+                window.print();
+                setTimeout(cleanup, 1200);
+            }, 150);
+        }
+
+        // ===== PUNIÇÕES DISCIPLINARES =====
+        function renderListaPunicoes() {
+            const tbody = document.getElementById('punicoes-lista-tbody');
+            if (!tbody || !isOwnerSession()) return;
+
+            const q = (document.getElementById('punicao-busca')?.value || '').trim().toLowerCase();
+            const tipoFiltro = document.getElementById('punicao-filtro-tipo')?.value || '';
+
+            const filtrados = punicoesDisciplinares.filter(p => {
+                if (tipoFiltro && p.tipo !== tipoFiltro) return false;
+                if (q) {
+                    const blob = `${p.matricula || ''} ${p.nome || ''} ${p.funcao || ''} ${p.frente || ''} ${p.motivo || ''} ${p.boNumero || ''}`.toLowerCase();
+                    if (!blob.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (filtrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500 dark:text-gray-400">Nenhuma punição registrada.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(p => {
+                const diasValor = [
+                    p.dias ? `${p.dias} dia(s)` : '',
+                    p.valor && parseFloat(p.valor) > 0 ? formatarMoedaBR(p.valor) : ''
+                ].filter(Boolean).join(' • ') || '-';
+                const idEsc = escaparHtmlRelatorio(p.id);
+                return `
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                        <td class="px-3 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300">${escaparHtmlRelatorio(formatarDataParaExibicao(p.data))}</td>
+                        <td class="px-3 py-2.5">
+                            <div class="font-semibold text-gray-900 dark:text-white">${escaparHtmlRelatorio(p.nome || '-')}</div>
+                            <div class="text-xs text-gray-500">Mat: ${escaparHtmlRelatorio(p.matricula || '-')} • ${escaparHtmlRelatorio(p.funcao || '-')} • ${escaparHtmlRelatorio(p.frente || '-')}</div>
+                        </td>
+                        <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300">${escaparHtmlRelatorio(p.tipo || '-')}</span></td>
+                        <td class="px-3 py-2.5 whitespace-nowrap text-gray-800 dark:text-gray-200">${escaparHtmlRelatorio(diasValor)}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300">${escaparHtmlRelatorio(p.boNumero || '-')}</td>
+                        <td class="px-3 py-2.5 text-gray-700 dark:text-gray-300 max-w-xs">${escaparHtmlRelatorio(p.motivo || '')}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">${escaparHtmlRelatorio(p.status || 'Aplicada')}</span></td>
+                        <td class="px-3 py-2.5 text-right whitespace-nowrap no-print">
+                            <button type="button" onclick="abrirModalPunicao('${idEsc}')" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 hover:bg-amber-100 rounded mr-1" title="Editar"><i class="fas fa-edit"></i></button>
+                            <button type="button" onclick="confirmarExcluirPunicao('${idEsc}')" class="px-2 py-1 text-xs bg-red-50 text-red-700 hover:bg-red-100 rounded" title="Excluir"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function abrirModalPunicao(punicaoId = null, prefillColab = null) {
+            if (!isOwnerSession()) { showMessage('Acesso restrito ao proprietário.', 'error'); return; }
+            atualizarDatalistFuncionariosPrivado();
+            const modal = document.getElementById('modal-punicao');
+            const form = document.getElementById('form-punicao');
+            if (form) form.reset();
+
+            const p = punicaoId ? punicoesDisciplinares.find(x => x.id === punicaoId) : null;
+            document.getElementById('modal-punicao-titulo').textContent = p ? 'Editar Punição Disciplinar' : 'Nova Punição Disciplinar';
+            document.getElementById('punicao-id').value = p ? p.id : '';
+            document.getElementById('punicao-matricula').value = p ? (p.matricula || '') : (prefillColab?.matricula || '');
+            document.getElementById('punicao-nome').value = p ? (p.nome || '') : (prefillColab?.nome || '');
+            document.getElementById('punicao-funcao').value = p ? (p.funcao || '') : (prefillColab?.funcao || '');
+            document.getElementById('punicao-frente').value = p ? (p.frente || '') : (prefillColab?.frente || '');
+            document.getElementById('punicao-data').value = p ? (p.data || '') : new Date().toISOString().split('T')[0];
+            document.getElementById('punicao-tipo').value = p ? (p.tipo || 'Advertência Escrita') : 'Advertência Escrita';
+            document.getElementById('punicao-dias').value = p && p.dias ? p.dias : '';
+            document.getElementById('punicao-valor').value = p && p.valor ? p.valor : '';
+            document.getElementById('punicao-bo-numero').value = p ? (p.boNumero || '') : '';
+            document.getElementById('punicao-status').value = p ? (p.status || 'Aplicada') : 'Aplicada';
+            document.getElementById('punicao-motivo').value = p ? (p.motivo || '') : '';
+
+            if (modal) modal.classList.add('active');
+        }
+
+        function fecharModalPunicao() {
+            const modal = document.getElementById('modal-punicao');
+            if (modal) modal.classList.remove('active');
+        }
+
+        async function salvarPunicaoForm(event) {
+            event.preventDefault();
+            if (!isOwnerSession() || !fbDb) return;
+            const existenteId = (document.getElementById('punicao-id').value || '').trim();
+            const ref = existenteId
+                ? fbDb.ref(`privado_owner/punicoes/${existenteId}`)
+                : fbDb.ref('privado_owner/punicoes').push();
+            const idStr = existenteId || ref.key;
+            const anterior = existenteId ? punicoesDisciplinares.find(x => x.id === existenteId) : null;
+            const nowIso = new Date().toISOString();
+
+            const payload = sanitizeFirebasePayload({
+                id: idStr,
+                matricula: (document.getElementById('punicao-matricula').value || '').trim(),
+                nome: (document.getElementById('punicao-nome').value || '').trim(),
+                funcao: (document.getElementById('punicao-funcao').value || '').trim(),
+                frente: (document.getElementById('punicao-frente').value || '').trim(),
+                data: document.getElementById('punicao-data').value || '',
+                tipo: document.getElementById('punicao-tipo').value || 'Advertência Escrita',
+                dias: document.getElementById('punicao-dias').value || '',
+                valor: document.getElementById('punicao-valor').value || '',
+                boNumero: (document.getElementById('punicao-bo-numero').value || '').trim(),
+                status: document.getElementById('punicao-status').value || 'Aplicada',
+                motivo: (document.getElementById('punicao-motivo').value || '').trim(),
+                criado_em: anterior && anterior.criado_em ? anterior.criado_em : nowIso,
+                atualizado_em: nowIso,
+                owner_email: OWNER_EMAIL
+            });
+
+            try {
+                await ref.set(payload);
+                const idx = punicoesDisciplinares.findIndex(x => x.id === idStr);
+                if (idx >= 0) punicoesDisciplinares[idx] = payload;
+                else punicoesDisciplinares.unshift(payload);
+                fecharModalPunicao();
+                renderSecaoOcorrenciasPrivada();
+                showMessage('Punição registrada com sucesso!', 'success');
+            } catch (err) {
+                showMessage('Erro ao salvar punição: ' + (err && err.message ? err.message : String(err)), 'error');
+            }
+        }
+
+        function confirmarExcluirPunicao(id) {
+            if (!isOwnerSession()) return;
+            const p = punicoesDisciplinares.find(x => x.id === id);
+            mostrarModalConfirmacao(
+                'Excluir Punição',
+                `Deseja excluir a punição de ${p ? p.nome : id}?`,
+                async () => {
+                    try {
+                        await fbDb.ref(`privado_owner/punicoes/${id}`).remove();
+                        punicoesDisciplinares = punicoesDisciplinares.filter(x => x.id !== id);
+                        renderSecaoOcorrenciasPrivada();
+                        showMessage('Punição excluída.', 'success');
+                    } catch (err) {
+                        showMessage('Erro ao excluir punição: ' + (err && err.message ? err.message : String(err)), 'error');
+                    }
+                }
+            );
+        }
+
+        // ===== COLABORADORES PROBLEMA =====
+        function renderListaColaboradoresProblema() {
+            const box = document.getElementById('problema-lista-cards');
+            if (!box || !isOwnerSession()) return;
+
+            const q = (document.getElementById('problema-busca')?.value || '').trim().toLowerCase();
+            const nivelFiltro = document.getElementById('problema-filtro-nivel')?.value || '';
+            const catFiltro = document.getElementById('problema-filtro-categoria')?.value || '';
+
+            const filtrados = colaboradoresProblema.filter(c => {
+                if (nivelFiltro && c.nivel !== nivelFiltro) return false;
+                if (catFiltro && c.categoria !== catFiltro) return false;
+                if (q) {
+                    const blob = `${c.matricula || ''} ${c.nome || ''} ${c.funcao || ''} ${c.frente || ''} ${c.observacoes || ''} ${c.categoria || ''}`.toLowerCase();
+                    if (!blob.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (filtrados.length === 0) {
+                box.innerHTML = '<div class="col-span-full text-center py-8 text-gray-500 dark:text-gray-400 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg">Nenhum colaborador marcado nesta lista privada.</div>';
+                return;
+            }
+
+            box.innerHTML = filtrados.map(c => {
+                const matKey = String(c.matricula || '').trim().toLowerCase();
+                const nomeKey = String(c.nome || '').trim().toLowerCase();
+                const funcAtual = (Array.isArray(funcionarios) ? funcionarios : []).find(f =>
+                    (matKey && String(f.cadastro || '').trim().toLowerCase() === matKey) ||
+                    (nomeKey && String(f.nome || '').trim().toLowerCase() === nomeKey)
+                );
+
+                const faltasColab = (Array.isArray(faltas) ? faltas : []).filter(f =>
+                    (matKey && String(f.matricula || '').trim().toLowerCase() === matKey) ||
+                    (nomeKey && String(f.nomeFuncionario || '').trim().toLowerCase() === nomeKey)
+                );
+                const faltasInj = faltasColab.filter(f => f.motivo === 'falta-injustificada').length;
+
+                const punColab = punicoesDisciplinares.filter(p =>
+                    (matKey && String(p.matricula || '').trim().toLowerCase() === matKey) ||
+                    (nomeKey && String(p.nome || '').trim().toLowerCase() === nomeKey)
+                );
+
+                const bosColab = ocorrenciasBOs.filter(b =>
+                    Array.isArray(b.envolvidos) && b.envolvidos.some(e =>
+                        (matKey && String(e.registro || '').trim().toLowerCase() === matKey) ||
+                        (nomeKey && String(e.nome || '').trim().toLowerCase() === nomeKey)
+                    )
+                );
+
+                const nivelClass = c.nivel === 'Crítico'
+                    ? 'bg-red-100 text-red-800 border-red-300 dark:bg-red-900/40 dark:text-red-300'
+                    : (c.nivel === 'Alto Risco' ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-yellow-100 text-yellow-800 border-yellow-300 dark:bg-yellow-900/40 dark:text-yellow-300');
+
+                const idEsc = escaparHtmlRelatorio(c.id);
+                const sitBadge = funcAtual && funcAtual.situacao && funcAtual.situacao !== 'ativo'
+                    ? `<span class="ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-200 text-slate-700">${escaparHtmlRelatorio(funcAtual.situacao)}</span>`
+                    : '';
+
+                return `
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-700/30 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h4 class="font-bold text-gray-900 dark:text-white text-base">${escaparHtmlRelatorio(c.nome || '-')}${sitBadge}</h4>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                                        Mat: ${escaparHtmlRelatorio(c.matricula || '-')} • ${escaparHtmlRelatorio(c.funcao || funcAtual?.cargo || '-')} • ${escaparHtmlRelatorio(c.frente || funcAtual?.frente || '-')}
+                                    </p>
+                                </div>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${nivelClass}">${escaparHtmlRelatorio(c.nivel || 'Atenção')}</span>
+                            </div>
+                            <div class="mt-2 inline-block px-2 py-0.5 rounded text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                                ${escaparHtmlRelatorio(c.categoria || 'Outros')}
+                            </div>
+                            <p class="mt-2 text-sm text-gray-700 dark:text-gray-200 whitespace-pre-line">${escaparHtmlRelatorio(c.observacoes || '')}</p>
+                        </div>
+
+                        <div>
+                            <div class="grid grid-cols-3 gap-2 text-center py-2 px-2 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-600 text-xs mb-3">
+                                <div>
+                                    <div class="font-bold text-gray-900 dark:text-white">${faltasColab.length} <span class="text-red-600 font-normal">(${faltasInj} inj.)</span></div>
+                                    <div class="text-gray-500">Faltas</div>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-red-600">${punColab.length}</div>
+                                    <div class="text-gray-500">Punições</div>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-amber-600">${bosColab.length}</div>
+                                    <div class="text-gray-500">B.O.s</div>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap justify-end gap-1.5 no-print">
+                                <button type="button" onclick="abrirModalPunicaoPorProblema('${idEsc}')" class="px-2.5 py-1 text-xs bg-red-600 hover:bg-red-700 text-white rounded">+ Punição</button>
+                                <button type="button" onclick="abrirModalBOPorProblema('${idEsc}')" class="px-2.5 py-1 text-xs bg-amber-600 hover:bg-amber-700 text-white rounded">+ B.O.</button>
+                                <button type="button" onclick="abrirModalColaboradorProblema('${idEsc}')" class="px-2.5 py-1 text-xs bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 text-gray-800 dark:text-white rounded"><i class="fas fa-edit mr-1"></i>Editar</button>
+                                <button type="button" onclick="confirmarExcluirColaboradorProblema('${idEsc}')" class="px-2.5 py-1 text-xs bg-red-50 text-red-700 hover:bg-red-100 rounded"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function abrirModalPunicaoPorProblema(probId) {
+            const c = colaboradoresProblema.find(x => x.id === probId);
+            abrirModalPunicao(null, c || null);
+        }
+
+        function abrirModalBOPorProblema(probId) {
+            const c = colaboradoresProblema.find(x => x.id === probId);
+            abrirModalBO(null, c || null);
+        }
+
+        function abrirModalColaboradorProblema(probId = null) {
+            if (!isOwnerSession()) { showMessage('Acesso restrito ao proprietário.', 'error'); return; }
+            atualizarDatalistFuncionariosPrivado();
+            const modal = document.getElementById('modal-problema');
+            const form = document.getElementById('form-problema');
+            if (form) form.reset();
+
+            const c = probId ? colaboradoresProblema.find(x => x.id === probId) : null;
+            document.getElementById('modal-problema-titulo').textContent = c ? 'Editar Colaborador Problema' : 'Marcar Colaborador Problema';
+            document.getElementById('problema-id').value = c ? c.id : '';
+            document.getElementById('problema-matricula').value = c ? (c.matricula || '') : '';
+            document.getElementById('problema-nome').value = c ? (c.nome || '') : '';
+            document.getElementById('problema-funcao').value = c ? (c.funcao || '') : '';
+            document.getElementById('problema-frente').value = c ? (c.frente || '') : '';
+            document.getElementById('problema-nivel').value = c ? (c.nivel || 'Atenção') : 'Atenção';
+            document.getElementById('problema-categoria').value = c ? (c.categoria || 'Faltas Recorrentes') : 'Faltas Recorrentes';
+            document.getElementById('problema-observacoes').value = c ? (c.observacoes || '') : '';
+
+            if (modal) modal.classList.add('active');
+        }
+
+        function fecharModalColaboradorProblema() {
+            const modal = document.getElementById('modal-problema');
+            if (modal) modal.classList.remove('active');
+        }
+
+        async function salvarColaboradorProblemaForm(event) {
+            event.preventDefault();
+            if (!isOwnerSession() || !fbDb) return;
+            const existenteId = (document.getElementById('problema-id').value || '').trim();
+            const ref = existenteId
+                ? fbDb.ref(`privado_owner/colaboradores_problema/${existenteId}`)
+                : fbDb.ref('privado_owner/colaboradores_problema').push();
+            const idStr = existenteId || ref.key;
+            const anterior = existenteId ? colaboradoresProblema.find(x => x.id === existenteId) : null;
+            const nowIso = new Date().toISOString();
+
+            const payload = sanitizeFirebasePayload({
+                id: idStr,
+                matricula: (document.getElementById('problema-matricula').value || '').trim(),
+                nome: (document.getElementById('problema-nome').value || '').trim(),
+                funcao: (document.getElementById('problema-funcao').value || '').trim(),
+                frente: (document.getElementById('problema-frente').value || '').trim(),
+                nivel: document.getElementById('problema-nivel').value || 'Atenção',
+                categoria: document.getElementById('problema-categoria').value || 'Outros',
+                observacoes: (document.getElementById('problema-observacoes').value || '').trim(),
+                criado_em: anterior && anterior.criado_em ? anterior.criado_em : nowIso,
+                atualizado_em: nowIso,
+                owner_email: OWNER_EMAIL
+            });
+
+            try {
+                await ref.set(payload);
+                const idx = colaboradoresProblema.findIndex(x => x.id === idStr);
+                if (idx >= 0) colaboradoresProblema[idx] = payload;
+                else colaboradoresProblema.unshift(payload);
+                fecharModalColaboradorProblema();
+                renderSecaoOcorrenciasPrivada();
+                showMessage('Colaborador salvo na lista privada!', 'success');
+            } catch (err) {
+                showMessage('Erro ao salvar colaborador problema: ' + (err && err.message ? err.message : String(err)), 'error');
+            }
+        }
+
+        function confirmarExcluirColaboradorProblema(id) {
+            if (!isOwnerSession()) return;
+            const c = colaboradoresProblema.find(x => x.id === id);
+            mostrarModalConfirmacao(
+                'Remover Colaborador da Lista',
+                `Deseja remover ${c ? c.nome : id} da lista de colaboradores problema?`,
+                async () => {
+                    try {
+                        await fbDb.ref(`privado_owner/colaboradores_problema/${id}`).remove();
+                        colaboradoresProblema = colaboradoresProblema.filter(x => x.id !== id);
+                        renderSecaoOcorrenciasPrivada();
+                        showMessage('Colaborador removido da lista.', 'success');
+                    } catch (err) {
+                        showMessage('Erro ao remover colaborador: ' + (err && err.message ? err.message : String(err)), 'error');
+                    }
+                }
+            );
         }
     </script>
 </body>
