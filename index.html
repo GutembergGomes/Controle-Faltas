@@ -200,6 +200,7 @@
         .cell-folga { background: #6b21a8; color: #fff; font-weight: 700; text-align: center; }
         .cell-trabalho { background: #ffffff; color: #0f172a; text-align: center; }
         .dark .cell-trabalho { background: #1f2937; color: #e5e7eb; }
+        #bo-print-sheet { display: none; }
         
         @media print {
             @page {
@@ -1566,22 +1567,27 @@
                                 <option value="Grande">Grande</option>
                             </select>
                         </div>
-                        <button type="button" onclick="carregarDadosPrivadosOwnerDB(true)" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-200">
-                            <i class="fas fa-sync-alt mr-1"></i>Atualizar
-                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="imprimirBOEmBranco()" class="px-3 py-2 border border-emerald-600 text-emerald-700 dark:text-emerald-300 rounded-lg text-sm hover:bg-emerald-50 dark:hover:bg-emerald-900/30 font-medium">
+                                <i class="fas fa-print mr-1"></i>Imprimir Modelo em Branco
+                            </button>
+                            <button type="button" onclick="carregarDadosPrivadosOwnerDB(true)" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-200">
+                                <i class="fas fa-sync-alt mr-1"></i>Atualizar
+                            </button>
+                        </div>
                     </div>
                     <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
                         <table class="w-full table-auto text-sm">
-                            <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                            <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs">
                                 <tr>
-                                    <th class="px-3 py-2.5 text-left">Nº B.O.</th>
-                                    <th class="px-3 py-2.5 text-left">Data / Hora</th>
-                                    <th class="px-3 py-2.5 text-left">Natureza</th>
-                                    <th class="px-3 py-2.5 text-left">Gravidade</th>
-                                    <th class="px-3 py-2.5 text-left">Envolvidos</th>
-                                    <th class="px-3 py-2.5 text-left">Equipamento / Frota</th>
-                                    <th class="px-3 py-2.5 text-left">Débito</th>
-                                    <th class="px-3 py-2.5 text-right no-print">Ações</th>
+                                    <th class="px-2 py-2 text-left">Nº B.O.</th>
+                                    <th class="px-2 py-2 text-left">Data / Hora</th>
+                                    <th class="px-2 py-2 text-left">Natureza</th>
+                                    <th class="px-2 py-2 text-left">Gravidade</th>
+                                    <th class="px-2 py-2 text-left">Envolvidos</th>
+                                    <th class="px-2 py-2 text-left">Frota / Equip.</th>
+                                    <th class="px-2 py-2 text-left">Débito</th>
+                                    <th class="px-2 py-2 text-right no-print">Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="bo-lista-tbody" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
@@ -2421,10 +2427,16 @@
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-3 pt-2 border-t border-gray-200 dark:border-gray-700">
+                <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-gray-200 dark:border-gray-700">
                     <button type="button" onclick="fecharModalBO()" class="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-sm">Cancelar</button>
-                    <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-semibold">
+                    <button type="button" onclick="visualizarRascunhoBO()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold">
+                        <i class="fas fa-eye mr-1.5"></i>Pré-visualizar (2 Páginas)
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-semibold">
                         <i class="fas fa-save mr-1.5"></i>Salvar B.O.
+                    </button>
+                    <button type="button" onclick="salvarEImprimirBO()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold shadow-sm">
+                        <i class="fas fa-print mr-1.5"></i>Salvar e Imprimir (2 Páginas)
                     </button>
                 </div>
             </form>
@@ -12058,16 +12070,16 @@
 
                 return `
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
-                        <td class="px-3 py-2.5 font-bold text-gray-900 dark:text-white whitespace-nowrap">${escaparHtmlRelatorio(b.numero || '-')}</td>
-                        <td class="px-3 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300">${escaparHtmlRelatorio(formatarDataParaExibicao(b.data))}<div class="text-xs text-gray-500">${escaparHtmlRelatorio(b.hora || '')}</div></td>
-                        <td class="px-3 py-2.5 text-gray-800 dark:text-gray-200">${escaparHtmlRelatorio(natStr)}</td>
-                        <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${gravBadge}">${escaparHtmlRelatorio(b.gravidade || '-')}</span></td>
-                        <td class="px-3 py-2.5 text-gray-800 dark:text-gray-200">${envolvidosHtml}</td>
-                        <td class="px-3 py-2.5 text-gray-800 dark:text-gray-200">${eqHtml}</td>
-                        <td class="px-3 py-2.5 whitespace-nowrap font-semibold text-gray-900 dark:text-white">${formatarMoedaBR(b.valorDebitar)}</td>
-                        <td class="px-3 py-2.5 text-right whitespace-nowrap no-print">
-                            <button type="button" onclick="visualizarBO('${idEsc}')" class="px-2 py-1 text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded mr-1" title="Visualizar Modelo 2 Páginas"><i class="fas fa-eye"></i></button>
-                            <button type="button" onclick="imprimirBO('${idEsc}')" class="px-2 py-1 text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded mr-1" title="Imprimir B.O. (2 Páginas)"><i class="fas fa-print"></i></button>
+                        <td class="px-2 py-2 font-bold text-gray-900 dark:text-white whitespace-nowrap text-xs">${escaparHtmlRelatorio(b.numero || '-')}</td>
+                        <td class="px-2 py-2 whitespace-nowrap text-gray-700 dark:text-gray-300 text-xs">${escaparHtmlRelatorio(formatarDataParaExibicao(b.data))}<div class="text-[11px] text-gray-500">${escaparHtmlRelatorio(b.hora || '')}</div></td>
+                        <td class="px-2 py-2 text-gray-800 dark:text-gray-200 text-xs">${escaparHtmlRelatorio(natStr)}</td>
+                        <td class="px-2 py-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${gravBadge}">${escaparHtmlRelatorio(b.gravidade || '-')}</span></td>
+                        <td class="px-2 py-2 text-gray-800 dark:text-gray-200 text-xs">${envolvidosHtml}</td>
+                        <td class="px-2 py-2 text-gray-800 dark:text-gray-200 text-xs">${eqHtml}</td>
+                        <td class="px-2 py-2 whitespace-nowrap font-semibold text-gray-900 dark:text-white text-xs">${formatarMoedaBR(b.valorDebitar)}</td>
+                        <td class="px-2 py-2 text-right whitespace-nowrap no-print">
+                            <button type="button" onclick="visualizarBO('${idEsc}')" class="px-2.5 py-1 text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded mr-1" title="Visualizar Modelo 2 Páginas"><i class="fas fa-eye mr-1"></i>Ver</button>
+                            <button type="button" onclick="imprimirBO('${idEsc}')" class="px-2.5 py-1 text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 rounded mr-1" title="Imprimir B.O. Preenchido (2 Páginas)"><i class="fas fa-print mr-1"></i>Imprimir</button>
                             <button type="button" onclick="abrirModalBO('${idEsc}')" class="px-2 py-1 text-xs bg-amber-50 text-amber-700 hover:bg-amber-100 rounded mr-1" title="Editar"><i class="fas fa-edit"></i></button>
                             <button type="button" onclick="confirmarExcluirBO('${idEsc}')" class="px-2 py-1 text-xs bg-red-50 text-red-700 hover:bg-red-100 rounded" title="Excluir"><i class="fas fa-trash"></i></button>
                         </td>
@@ -12267,13 +12279,7 @@
             if (modal) modal.classList.remove('active');
         }
 
-        async function salvarBOForm(event) {
-            event.preventDefault();
-            if (!hasOcorrenciasAccess() || !fbDb) {
-                showMessage('Acesso restrito ao proprietário ou banco indisponível.', 'error');
-                return;
-            }
-            const existenteId = (document.getElementById('bo-id').value || '').trim();
+        function coletarDadosFormBO(idOverride = '') {
             const naturezas = Array.from(document.querySelectorAll('input[name="bo-natureza"]:checked')).map(c => c.value);
             const gravEl = document.querySelector('input[name="bo-gravidade"]:checked');
 
@@ -12298,15 +12304,8 @@
                 }
             }
 
-            const ref = existenteId
-                ? fbDb.ref(`privado_owner/bos/${existenteId}`)
-                : fbDb.ref('privado_owner/bos').push();
-            const idStr = existenteId || ref.key;
-            const anterior = existenteId ? ocorrenciasBOs.find(x => x.id === existenteId) : null;
-            const nowIso = new Date().toISOString();
-
-            const payload = sanitizeFirebasePayload({
-                id: idStr,
+            return {
+                id: idOverride || (document.getElementById('bo-id').value || '').trim(),
                 numero: (document.getElementById('bo-numero').value || '').trim(),
                 data: document.getElementById('bo-data').value || '',
                 hora: document.getElementById('bo-hora').value || '',
@@ -12322,14 +12321,51 @@
                 causa: (document.getElementById('bo-causa').value || '').trim(),
                 descricao: (document.getElementById('bo-descricao').value || '').trim(),
                 punicaoTexto: (document.getElementById('bo-punicao-texto').value || '').trim(),
-                fotos: boFotosEdicao,
+                fotos: [...boFotosEdicao],
                 parecerComissao: (document.getElementById('bo-parecer-comissao').value || '').trim(),
                 valorReal: document.getElementById('bo-valor-real').value || '',
                 responsavelOrcamento: (document.getElementById('bo-resp-orcamento').value || '').trim(),
                 valorDebitar: document.getElementById('bo-valor-debitar').value || '',
                 parcelas: document.getElementById('bo-parcelas').value || '',
                 descontarComissao: !!document.getElementById('bo-desc-comissao').checked,
-                descontarSalario: !!document.getElementById('bo-desc-salario').checked,
+                descontarSalario: !!document.getElementById('bo-desc-salario').checked
+            };
+        }
+
+        function visualizarRascunhoBO() {
+            if (!hasOcorrenciasAccess()) return;
+            const boRascunho = coletarDadosFormBO('rascunho');
+            const modal = document.getElementById('modal-bo-visualizar');
+            const cont = document.getElementById('bo-visualizar-conteudo');
+            const btnPrint = document.getElementById('btn-imprimir-bo-modal');
+            if (cont) cont.innerHTML = gerarHtmlOficialBO(boRascunho);
+            if (btnPrint) btnPrint.onclick = () => imprimirBOObjeto(boRascunho);
+            if (modal) modal.classList.add('active');
+        }
+
+        async function salvarEImprimirBO() {
+            const form = document.getElementById('form-bo');
+            if (form && typeof form.reportValidity === 'function' && !form.reportValidity()) return;
+            await salvarBOForm(null, true);
+        }
+
+        async function salvarBOForm(event, imprimirAposSalvar = false) {
+            if (event) event.preventDefault();
+            if (!hasOcorrenciasAccess() || !fbDb) {
+                showMessage('Acesso restrito ou banco indisponível.', 'error');
+                return;
+            }
+            const existenteId = (document.getElementById('bo-id').value || '').trim();
+            const ref = existenteId
+                ? fbDb.ref(`privado_owner/bos/${existenteId}`)
+                : fbDb.ref('privado_owner/bos').push();
+            const idStr = existenteId || ref.key;
+            const anterior = existenteId ? ocorrenciasBOs.find(x => x.id === existenteId) : null;
+            const nowIso = new Date().toISOString();
+            const dados = coletarDadosFormBO(idStr);
+
+            const payload = sanitizeFirebasePayload({
+                ...dados,
                 criado_em: anterior && anterior.criado_em ? anterior.criado_em : nowIso,
                 atualizado_em: nowIso,
                 owner_email: OWNER_EMAIL,
@@ -12343,7 +12379,10 @@
                 else ocorrenciasBOs.unshift(payload);
                 fecharModalBO();
                 renderSecaoOcorrenciasPrivada();
-                showMessage('B.O. salvo com sucesso na área privada!', 'success');
+                showMessage('B.O. salvo com sucesso!', 'success');
+                if (imprimirAposSalvar) {
+                    imprimirBOObjeto(payload);
+                }
             } catch (err) {
                 console.error('Erro ao salvar B.O.:', err);
                 showMessage('Erro ao salvar B.O.: ' + (err && err.message ? err.message : String(err)), 'error');
@@ -12598,27 +12637,113 @@
             if (modal) modal.classList.remove('active');
         }
 
+        function prepararFolhaImpressaoBO(bo) {
+            const sheet = document.getElementById('bo-print-sheet');
+            if (!sheet || !bo) return null;
+            sheet.innerHTML = gerarHtmlOficialBO(bo);
+            sheet.classList.remove('hidden');
+            document.body.classList.add('printing-bo');
+            return sheet;
+        }
+
+        function limparFolhaImpressaoBO() {
+            document.body.classList.remove('printing-bo');
+            const sheet = document.getElementById('bo-print-sheet');
+            if (sheet) sheet.classList.add('hidden');
+            const st = document.getElementById('print-bo-page-style');
+            if (st) st.remove();
+        }
+
+        async function imprimirBOObjeto(bo) {
+            if (!hasOcorrenciasAccess() || !bo) return;
+            const sheet = prepararFolhaImpressaoBO(bo);
+            if (!sheet) return;
+
+            const oldTitle = document.title;
+            document.title = `BO_${String(bo.numero || 'Usina_Cambui').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+
+            const oldStyle = document.getElementById('print-bo-page-style');
+            if (oldStyle) oldStyle.remove();
+            const style = document.createElement('style');
+            style.id = 'print-bo-page-style';
+            style.textContent = `@media print { @page { size: A4 portrait; margin: 7mm; } }`;
+            document.head.appendChild(style);
+
+            const imgs = Array.from(sheet.querySelectorAll('img'));
+            if (imgs.length > 0) {
+                await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => {
+                    img.onload = res;
+                    img.onerror = res;
+                })));
+            }
+
+            const cleanup = () => {
+                document.title = oldTitle;
+                limparFolhaImpressaoBO();
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+
+            setTimeout(() => {
+                window.print();
+                setTimeout(cleanup, 60000);
+            }, 150);
+        }
+
         function imprimirBO(id) {
             if (!hasOcorrenciasAccess()) return;
             const bo = ocorrenciasBOs.find(x => x.id === id);
             if (!bo) return;
-            const sheet = document.getElementById('bo-print-sheet');
-            if (!sheet) return;
-            sheet.innerHTML = gerarHtmlOficialBO(bo);
-            sheet.classList.remove('hidden');
-            document.body.classList.add('printing-bo');
-
-            const cleanup = () => {
-                document.body.classList.remove('printing-bo');
-                sheet.classList.add('hidden');
-                window.removeEventListener('afterprint', cleanup);
-            };
-            window.addEventListener('afterprint', cleanup);
-            setTimeout(() => {
-                window.print();
-                setTimeout(cleanup, 1200);
-            }, 150);
+            imprimirBOObjeto(bo);
         }
+
+        function imprimirBOEmBranco() {
+            if (!hasOcorrenciasAccess()) return;
+            imprimirBOObjeto({
+                numero: '',
+                data: '',
+                hora: '',
+                emitente: '',
+                naturezas: [],
+                envolvidos: [],
+                equipamentos: [],
+                pavimento: '',
+                condicoesLocal: '',
+                localOcorrencia: '',
+                gravidade: '',
+                danos: '',
+                causa: '',
+                descricao: '',
+                punicaoTexto: '',
+                fotos: [],
+                parecerComissao: '',
+                valorReal: '',
+                responsavelOrcamento: '',
+                valorDebitar: '',
+                parcelas: '',
+                descontarComissao: false,
+                descontarSalario: false
+            });
+        }
+
+        // Suporte automático para Ctrl+P quando a visualização oficial do B.O. estiver aberta
+        window.addEventListener('beforeprint', () => {
+            const modalVis = document.getElementById('modal-bo-visualizar');
+            const cont = document.getElementById('bo-visualizar-conteudo');
+            if (modalVis && modalVis.classList.contains('active') && cont && cont.innerHTML.trim()) {
+                const sheet = document.getElementById('bo-print-sheet');
+                if (sheet) {
+                    sheet.innerHTML = cont.innerHTML;
+                    sheet.classList.remove('hidden');
+                    document.body.classList.add('printing-bo');
+                }
+            }
+        });
+        window.addEventListener('afterprint', () => {
+            if (document.body.classList.contains('printing-bo')) {
+                limparFolhaImpressaoBO();
+            }
+        });
 
         // ===== PUNIÇÕES DISCIPLINARES =====
         function renderListaPunicoes() {
