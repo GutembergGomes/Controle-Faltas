@@ -9982,6 +9982,18 @@
                 return true;
             });
 
+            const semFrenteParaCopiar = listaBase.filter(f => {
+                if (temFrente(f)) return false;
+                const funcao = (f.cargo || 'SEM FUNÇÃO').trim();
+                if (state.funcao !== 'todas' && funcao !== state.funcao) return false;
+                if (buscaNorm) {
+                    const texto = `${f.cadastro} ${f.nome} ${funcao} ${f.frente || ''} ${f.descricaoLocal || ''} ${f.lider || ''}`.toLowerCase();
+                    if (!texto.includes(buscaNorm)) return false;
+                }
+                return true;
+            });
+            window._relatorioFrenteSemFrenteLista = semFrenteParaCopiar;
+
             // Agrupa filtrados por função e ordena: Sem Frente primeiro dentro de cada função
             const gruposMap = new Map();
             filtrados.forEach(f => {
@@ -10054,6 +10066,7 @@
                             <div class="flex items-center gap-2 text-xs font-semibold">
                                 <span class="px-2.5 py-1 rounded-full bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">Com frente: ${g.comFrente}</span>
                                 <span class="px-2.5 py-1 rounded-full ${g.semFrente > 0 ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300' : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300'}">Sem frente: ${g.semFrente}</span>
+                                ${g.semFrente > 0 ? `<button type="button" onclick="copiarSemFrentePorFuncao('${escaparHtmlRelatorio(g.funcao)}', this)" class="no-print px-2.5 py-1 rounded-full bg-red-600 hover:bg-red-700 text-white transition inline-flex items-center gap-1" title="Copiar nomes sem frente desta função"><i class="fas fa-copy"></i><span>Copiar Sem Frente</span></button>` : ''}
                             </div>
                         </div>
                         <div class="overflow-x-auto">
@@ -10135,6 +10148,10 @@
                         <button type="button" onclick="setFiltroStatusFrente('todos')" class="${btnBase} ${btnAtivo(state.status === 'todos')}">Todos (${totalGeral})</button>
                         <button type="button" onclick="setFiltroStatusFrente('sem_frente')" class="${btnBase} ${btnAtivo(state.status === 'sem_frente')}">Sem Frente (${totalSemFrente})</button>
                         <button type="button" onclick="setFiltroStatusFrente('com_frente')" class="${btnBase} ${btnAtivo(state.status === 'com_frente')}">Com Frente (${totalComFrente})</button>
+                        <button type="button" id="btn-copiar-sem-frente" onclick="copiarSemFrentePorFuncao(null, this)" class="px-3 py-2 rounded-lg text-sm font-semibold transition bg-red-600 hover:bg-red-700 text-white inline-flex items-center gap-1.5" title="Copiar todos os colaboradores sem frente separados por função">
+                            <i class="fas fa-copy"></i>
+                            <span>Copiar Sem Frente (${semFrenteParaCopiar.length})</span>
+                        </button>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2 flex-1 lg:max-w-xl">
                         <select id="rel-frente-funcao-select" onchange="setFiltroFuncaoFrente(this.value)" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 dark:text-white">
@@ -10246,42 +10263,41 @@
             }
         }
 
-        async function copiarSemCnhPorFuncao(funcaoEspecifica = null, btnEl = null) {
-            const lista = Array.isArray(window._relatorioCnhSemCnhLista) ? window._relatorioCnhSemCnhLista : [];
+        async function copiarListaAgrupadaPorFuncao({ lista, tituloPrefixo, mensagemVazia, labelItem, funcaoEspecifica = null, btnEl = null }) {
+            const itensBase = Array.isArray(lista) ? lista : [];
             const itensFiltrados = funcaoEspecifica
-                ? lista.filter(m => (m.cargo || 'SEM FUNÇÃO').trim() === funcaoEspecifica)
-                : lista;
+                ? itensBase.filter(item => (item.cargo || 'SEM FUNÇÃO').trim() === funcaoEspecifica)
+                : itensBase;
 
             if (itensFiltrados.length === 0) {
-                showMessage('Não há motoristas sem CNH para copiar com os filtros atuais.', 'info');
+                showMessage(mensagemVazia, 'info');
                 return;
             }
 
             const porFuncao = new Map();
-            itensFiltrados.forEach(m => {
-                const funcao = (m.cargo || 'SEM FUNÇÃO').trim();
+            itensFiltrados.forEach(item => {
+                const funcao = (item.cargo || 'SEM FUNÇÃO').trim();
                 if (!porFuncao.has(funcao)) porFuncao.set(funcao, []);
-                porFuncao.get(funcao).push(m);
+                porFuncao.get(funcao).push(item);
             });
 
-            const linhas = [`MOTORISTAS SEM CNH CADASTRADA (Total: ${itensFiltrados.length})`];
+            const linhas = [`${tituloPrefixo} (Total: ${itensFiltrados.length})`];
             Array.from(porFuncao.entries())
                 .sort((a, b) => a[0].localeCompare(b[0]))
-                .forEach(([funcao, motList]) => {
-                    motList.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || '')));
+                .forEach(([funcao, grupo]) => {
+                    grupo.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || '')));
                     linhas.push('');
-                    linhas.push(`*${funcao} (${motList.length}):*`);
-                    motList.forEach(m => {
-                        linhas.push(`- ${(m.nome || '').trim()} (${m.cadastro})`);
+                    linhas.push(`*${funcao} (${grupo.length}):*`);
+                    grupo.forEach(item => {
+                        linhas.push(`- ${(item.nome || '').trim()} (${item.cadastro})`);
                     });
                 });
 
             const textoFinal = linhas.join('\n');
-            window._ultimoTextoCopiadoSemCnh = textoFinal;
             const copiado = await copiarTextoAreaTransferencia(textoFinal);
 
             if (copiado) {
-                showMessage(`Lista de ${itensFiltrados.length} motorista(s) sem CNH copiada (separada por função)!`, 'success');
+                showMessage(`Lista de ${itensFiltrados.length} ${labelItem} copiada (separada por função)!`, 'success');
                 if (btnEl) {
                     const originalHtml = btnEl.innerHTML;
                     btnEl.innerHTML = '<i class="fas fa-check mr-1.5"></i>Copiado!';
@@ -10290,6 +10306,28 @@
             } else {
                 showMessage('Não foi possível copiar automaticamente. Verifique a permissão da área de transferência.', 'error');
             }
+        }
+
+        async function copiarSemCnhPorFuncao(funcaoEspecifica = null, btnEl = null) {
+            return copiarListaAgrupadaPorFuncao({
+                lista: window._relatorioCnhSemCnhLista,
+                tituloPrefixo: 'MOTORISTAS SEM CNH CADASTRADA',
+                mensagemVazia: 'Não há motoristas sem CNH para copiar com os filtros atuais.',
+                labelItem: 'motorista(s) sem CNH',
+                funcaoEspecifica,
+                btnEl
+            });
+        }
+
+        async function copiarSemFrentePorFuncao(funcaoEspecifica = null, btnEl = null) {
+            return copiarListaAgrupadaPorFuncao({
+                lista: window._relatorioFrenteSemFrenteLista,
+                tituloPrefixo: 'COLABORADORES SEM FRENTE CADASTRADA',
+                mensagemVazia: 'Não há colaboradores sem frente para copiar com os filtros atuais.',
+                labelItem: 'colaborador(es) sem frente',
+                funcaoEspecifica,
+                btnEl
+            });
         }
 
         function renderRelatorioCnhStatus() {
