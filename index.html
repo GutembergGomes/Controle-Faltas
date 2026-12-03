@@ -202,25 +202,154 @@
         .dark .cell-trabalho { background: #1f2937; color: #e5e7eb; }
         
         @media print {
-            body * { visibility: hidden; }
-            #escala-view, #escala-view * { visibility: visible; }
-            #escala-view { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: none; padding: 0; }
-            #escala-tabela { border: 1px solid #000; font-size: 10px; width: 100%; table-layout: fixed; }
-            #escala-tabela th, #escala-tabela td { border: 1px solid #000 !important; color: #000 !important; }
-            #escala-tabela th.bg-green-600 { background-color: #eee !important; color: #000 !important; font-weight: bold; }
-            #escala-tabela td.bg-purple-700 { background-color: #ddd !important; color: #000 !important; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            #escala-tabela td.bg-white { background-color: #fff !important; }
-            /* Esconde coluna de ações na impressão */
-            #escala-tabela th:last-child, #escala-tabela td:last-child { display: none; }
-            /* Remove scroll */
-            .overflow-x-auto, .escala-scroll-wrap { overflow: visible !important; max-height: none !important; }
+            @page {
+                margin: 10mm;
+            }
+            html, body {
+                background: #ffffff !important;
+                color: #111827 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print,
+            .modal,
+            #message-container {
+                display: none !important;
+            }
+            #app-main-container {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .tab-content:not(.active) {
+                display: none !important;
+            }
+            .tab-content.active,
+            .tab-content.active > div,
+            #area-relatorio,
+            #conteudo-relatorio,
+            #escala-view {
+                background: #ffffff !important;
+                color: #111827 !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            /* Sobrescreve tema escuro para impressão limpa */
+            .dark .bg-gray-800,
+            .dark .bg-gray-700,
+            .dark .bg-gray-900,
+            .dark .bg-gray-900\/60,
+            .dark .bg-gray-700\/70 {
+                background-color: #ffffff !important;
+            }
+            .dark .bg-gray-100,
+            .dark .bg-gray-50 {
+                background-color: #f3f4f6 !important;
+            }
+            .dark .text-white,
+            .dark .text-gray-200,
+            .dark .text-gray-300,
+            .dark .text-gray-400 {
+                color: #111827 !important;
+            }
+            /* Remove limites de scroll/altura e sticky para paginar todas as linhas */
+            .overflow-x-auto,
+            .overflow-y-auto,
+            .max-h-64,
+            .escala-scroll-wrap,
+            .escala-grid-shell {
+                overflow: visible !important;
+                max-height: none !important;
+                height: auto !important;
+                border: none !important;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+            thead {
+                display: table-header-group;
+            }
+            tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            th, td {
+                position: static !important;
+                box-shadow: none !important;
+            }
+
+            /* Modo específico: Imprimir Relatório */
+            body.printing-relatorio .tab-content.active > div > :not(#area-relatorio) {
+                display: none !important;
+            }
+            body.printing-relatorio #area-relatorio table {
+                font-size: 11px !important;
+            }
+            body.printing-relatorio #area-relatorio th,
+            body.printing-relatorio #area-relatorio td {
+                border: 1px solid #d1d5db !important;
+                padding: 5px 6px !important;
+                color: #111827 !important;
+            }
+            body.printing-relatorio #area-relatorio thead th {
+                background-color: #f3f4f6 !important;
+                font-weight: 700 !important;
+            }
+
+            /* Modo específico: Imprimir Escala */
+            body.printing-escala .tab-content.active > :not(#escala-view) {
+                display: none !important;
+            }
+            #escala-tabela {
+                border: 1px solid #333 !important;
+                font-size: 9px !important;
+                width: 100% !important;
+                table-layout: auto !important;
+            }
+            #escala-tabela th, #escala-tabela td {
+                border: 1px solid #4b5563 !important;
+                color: #111827 !important;
+                padding: 3px 4px !important;
+                height: auto !important;
+                white-space: normal !important;
+                min-width: 0 !important;
+                width: auto !important;
+            }
+            #escala-tabela th.bg-green-600,
+            #escala-tabela th.bg-green-700 {
+                background-color: #e5e7eb !important;
+                color: #111827 !important;
+                font-weight: bold !important;
+            }
+            #escala-tabela td.bg-purple-700 {
+                background-color: #6b21a8 !important;
+                color: #ffffff !important;
+                font-weight: bold !important;
+            }
+            #escala-tabela select {
+                border: none !important;
+                background: transparent !important;
+                appearance: none !important;
+                -webkit-appearance: none !important;
+                padding: 0 !important;
+                font-size: inherit !important;
+                color: #111827 !important;
+            }
+            #escala-tabela th:last-child,
+            #escala-tabela td:last-child {
+                display: none !important;
+            }
         }
     </style>
 </head>
 <body class="bg-gray-50 dark:bg-gray-900 min-h-screen">
     <div id="app-main-container" class="container mx-auto p-4 max-w-7xl">
         <!-- Header -->
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-6">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-6 no-print">
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
@@ -251,7 +380,7 @@
         </div>
 
         <!-- Tabs Navigation -->
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg mb-6 modern-nav">
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg mb-6 modern-nav no-print">
             <div class="flex flex-wrap border-b border-gray-200 dark:border-gray-700">
                 <button onclick="showTab('dashboard')" 
                         class="tab-button px-6 py-3 font-medium text-gray-500 dark:text-gray-400 hover:text-[#5D5CDE] focus:outline-none active" 
@@ -644,7 +773,7 @@
 
         <!-- Escala Tab -->
         <div id="escala-content" class="tab-content">
-            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-6">
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-6 no-print">
                 <div class="flex flex-col md:flex-row items-center justify-between mb-6">
                     <div>
                         <h2 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
@@ -1030,8 +1159,8 @@
         <!-- Relatórios Tab -->
         <div id="relatorios-content" class="tab-content">
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-                <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Relatórios e Análises</h2>
-                <div class="mb-6">
+                <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6 no-print">Relatórios e Análises</h2>
+                <div class="mb-6 no-print">
                     <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Relatórios Rápidos</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                         <button onclick="gerarRelatorioRapido('faltas_hoje')" 
@@ -1079,7 +1208,7 @@
                 </div>
                 
                 <!-- Filtros de Relatório -->
-                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg no-print">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tipo de Relatório</label>
                         <select id="tipo-relatorio" 
@@ -1141,7 +1270,7 @@
                 <div id="area-relatorio" class="hidden">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-white" id="titulo-relatorio"></h3>
-                        <div class="flex gap-2">
+                        <div class="flex gap-2 no-print">
                             <button onclick="imprimirRelatorio()" 
                                     class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition duration-200">
                                 <i class="fas fa-print mr-2"></i>Imprimir
@@ -4378,188 +4507,53 @@
                 showMessage('Selecione uma escala para imprimir.', 'warning');
                 return;
             }
-            
+
             const originalTitle = document.title;
             const escalaNome = document.getElementById('escala-titulo').textContent;
-            const periodo = getPeriodoEscala();
-            
-            // Criar cabeçalho de impressão
-            const headerDiv = document.createElement('div');
-            headerDiv.id = 'print-header';
-            headerDiv.style.cssText = `
-                text-align: center;
-                margin-bottom: 20px;
-                padding: 20px 0;
-                border-bottom: 2px solid #333;
-            `;
-            headerDiv.innerHTML = `
-                <h1 style="margin: 0; font-size: 18px; font-weight: bold; color: #333;">USINA CAMBUÍ</h1>
-                <p style="margin: 5px 0; font-size: 14px; font-weight: bold;">ESCALA MENSAL DE TRABALHO</p>
-                <p style="margin: 5px 0; font-size: 12px;">PERÍODO: ${periodo}</p>
-                <p style="margin: 5px 0; font-size: 11px;">DATA: ${new Date().toLocaleDateString('pt-BR')}</p>
-            `;
-            
-            // Inserir cabeçalho antes da tabela
-            const table = document.getElementById('escala-tabela');
-            const tableContainer = table.parentElement;
-            tableContainer.insertBefore(headerDiv, tableContainer.firstChild);
-            
-            // Adicionar estilos de impressão
+
+            const oldStyles = document.getElementById('print-styles');
+            if (oldStyles) oldStyles.remove();
+
             const style = document.createElement('style');
             style.id = 'print-styles';
             style.textContent = `
                 @media print {
                     @page {
-                        margin: 1cm;
+                        margin: 8mm;
                         size: landscape;
                     }
-                    
-                    body * {
-                        visibility: hidden;
-                    }
-                    
-                    #print-header,
-                    #print-header *,
-                    #escala-tabela,
-                    #escala-tabela * {
-                        visibility: visible;
-                    }
-                    
-                    body {
-                        font-family: Arial, sans-serif;
-                        font-size: 8px;
-                        line-height: 1.1;
-                        -webkit-print-color-adjust: exact;
-                        print-color-adjust: exact;
-                        background: white !important;
-                        color: black !important;
-                    }
-                    
-                    #print-header {
-                        position: absolute;
-                        top: 10px;
-                        left: 0;
-                        width: 100%;
-                        text-align: center;
-                        margin-bottom: 20px;
-                    }
-                    
                     #escala-tabela {
-                        position: absolute;
-                        top: 80px;
-                        left: 0;
-                        width: 100% !important;
-                        border-collapse: collapse !important;
-                        font-size: 6px !important;
-                        table-layout: fixed;
+                        font-size: 8px !important;
                     }
-                    
-                    #escala-tabela th {
-                        border: 1px solid #333 !important;
+                    #escala-tabela th, #escala-tabela td {
+                        padding: 2px 3px !important;
+                    }
+                    #escala-tabela td:nth-child(n+8),
+                    #escala-tabela th:nth-child(n+8) {
+                        text-align: center !important;
                         padding: 2px 1px !important;
-                        text-align: center !important;
-                        vertical-align: middle !important;
-                        background-color: #f0f0f0 !important;
-                        font-weight: bold !important;
-                        font-size: 6px !important;
-                        height: 15px !important;
-                    }
-                    
-                    #escala-tabela td {
-                        border: 1px solid #666 !important;
-                        padding: 1px !important;
-                        text-align: center !important;
-                        vertical-align: middle !important;
-                        font-size: 5px !important;
-                        height: 12px !important;
-                    }
-                    
-                    /* Coluna MAT */
-                    #escala-tabela td:nth-child(1),
-                    #escala-tabela th:nth-child(1) {
-                        width: 35px !important;
-                        font-weight: bold !important;
-                        font-size: 5px !important;
-                    }
-                    
-                    /* Coluna NOME - maior para mostrar nome completo */
-                    #escala-tabela td:nth-child(2),
-                    #escala-tabela th:nth-child(2) {
-                        width: 150px !important;
-                        min-width: 150px !important;
-                        max-width: 200px !important;
-                        text-align: left !important;
-                        font-weight: bold !important;
-                        font-size: 6px !important;
-                        text-transform: uppercase !important;
-                        padding: 2px 6px !important;
-                        white-space: normal !important;
-                        overflow: visible !important;
-                        word-wrap: break-word !important;
-                        line-height: 1.2 !important;
-                    }
-                    
-                    /* Coluna TURNO */
-                    #escala-tabela td:nth-child(3),
-                    #escala-tabela th:nth-child(3) {
-                        width: 25px !important;
-                        font-weight: bold !important;
-                        font-size: 5px !important;
-                    }
-                    
-                    /* Coluna ESCALA */
-                    #escala-tabela td:nth-child(4),
-                    #escala-tabela th:nth-child(4) {
-                        width: 25px !important;
-                        font-weight: bold !important;
-                        font-size: 5px !important;
-                    }
-                    
-                    /* Colunas de dias - mais compactas para compensar */
-                    #escala-tabela td:nth-child(n+5),
-                    #escala-tabela th:nth-child(n+5) {
-                        width: 12px !important;
-                        font-size: 4px !important;
-                        padding: 1px !important;
-                    }
-                    
-                    /* Coluna AÇÕES - esconder */
-                    #escala-tabela td:last-child,
-                    #escala-tabela th:last-child {
-                        display: none !important;
-                    }
-                    
-                    /* Folgas destacadas */
-                    #escala-tabela td.bg-purple-700 {
-                        background-color: #70AD47 !important;
-                        color: white !important;
-                        font-weight: bold !important;
+                        font-size: 7.5px !important;
                     }
                 }
             `;
             document.head.appendChild(style);
-            
-            // Adicionar classe de impressão
+
             document.body.classList.add('printing-escala');
             document.title = `Escala - ${escalaNome}`;
-            
-            // Imprimir
-            window.print();
-            
-            // Limpar após impressão
-            setTimeout(() => {
-                // Remover cabeçalho
-                const header = document.getElementById('print-header');
-                if (header) header.remove();
-                
-                // Remover estilos
+
+            let cleaned = false;
+            const cleanup = () => {
+                if (cleaned) return;
+                cleaned = true;
                 const printStyles = document.getElementById('print-styles');
                 if (printStyles) printStyles.remove();
-                
-                // Remover classe e restaurar título
                 document.body.classList.remove('printing-escala');
                 document.title = originalTitle;
-            }, 100);
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+            window.print();
+            setTimeout(cleanup, 1500);
         }
 
         // Funções auxiliares para exportação Excel
@@ -9868,7 +9862,7 @@
                                         <th class="px-3 py-2.5 text-center font-semibold">Status</th>
                                         <th class="px-3 py-2.5 text-left font-semibold">Líder</th>
                                         <th class="px-3 py-2.5 text-left font-semibold">Turno</th>
-                                        <th class="px-3 py-2.5 text-center font-semibold">Ação</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold no-print">Ação</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -9890,7 +9884,7 @@
                                                 </td>
                                                 <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">${escaparHtmlRelatorio((f.lider || '').trim() || '-')}</td>
                                                 <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">${escaparHtmlRelatorio((f.turno || '').trim() || '-')}</td>
-                                                <td class="px-3 py-2.5 text-center">
+                                                <td class="px-3 py-2.5 text-center no-print">
                                                     <button type="button" onclick="editarFuncionario('${f.cadastro}', false); setTimeout(() => { const el = document.getElementById('edit-func-frente'); if (el) el.focus(); }, 100);" class="px-2.5 py-1 text-xs font-semibold rounded border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition">
                                                         <i class="fas fa-edit mr-1"></i>Editar
                                                     </button>
@@ -9924,7 +9918,7 @@
                     </div>
                 </div>
 
-                <div class="p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3 no-print">
                     <div class="flex flex-wrap gap-2">
                         <button type="button" onclick="setFiltroStatusFrente('todos')" class="${btnBase} ${btnAtivo(state.status === 'todos')}">Todos (${totalGeral})</button>
                         <button type="button" onclick="setFiltroStatusFrente('sem_frente')" class="${btnBase} ${btnAtivo(state.status === 'sem_frente')}">Sem Frente (${totalSemFrente})</button>
@@ -10169,7 +10163,7 @@
                                         <th class="px-3 py-2.5 text-center font-semibold">Vencimento</th>
                                         <th class="px-3 py-2.5 text-center font-semibold">Status</th>
                                         <th class="px-3 py-2.5 text-left font-semibold">Líder</th>
-                                        <th class="px-3 py-2.5 text-center font-semibold">Ação</th>
+                                        <th class="px-3 py-2.5 text-center font-semibold no-print">Ação</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -10199,7 +10193,7 @@
                                                 <td class="px-3 py-2.5 text-center ${vencCls}">${vencFmt}</td>
                                                 <td class="px-3 py-2.5 text-center">${badgeStatusCnh(st.code, st.label)}</td>
                                                 <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">${escaparHtmlRelatorio((m.lider || '').trim() || '-')}</td>
-                                                <td class="px-3 py-2.5 text-center">
+                                                <td class="px-3 py-2.5 text-center no-print">
                                                     <div class="inline-flex items-center gap-1">
                                                         ${m.cnhFotoUrl ? `<button type="button" onclick="window.open('${escaparHtmlRelatorio(m.cnhFotoUrl)}', '_blank')" class="px-2 py-1 text-xs font-semibold rounded border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition" title="Ver foto CNH"><i class="fas fa-eye"></i></button>` : ''}
                                                         <button type="button" onclick="editarFuncionario('${m.cadastro}', false); setTimeout(() => { const el = document.getElementById('edit-func-cnh'); if (el) el.focus(); }, 100);" class="px-2.5 py-1 text-xs font-semibold rounded border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition">
@@ -10240,7 +10234,7 @@
                     </div>
                 </div>
 
-                <div class="p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 mb-6 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div class="p-4 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 mb-6 flex flex-col xl:flex-row xl:items-center justify-between gap-3 no-print">
                     <div class="flex flex-wrap gap-2">
                         <button type="button" onclick="setFiltroStatusCnh('todos')" class="${btnBase} ${btnAtivo(state.status === 'todos')}">Todos (${totalGeral})</button>
                         <button type="button" onclick="setFiltroStatusCnh('sem_cnh')" class="${btnBase} ${btnAtivo(state.status === 'sem_cnh')}">Sem CNH (${totalSemCnh})</button>
@@ -10508,16 +10502,125 @@
             showMessage('Relatório gerado com sucesso!', 'success');
         }
 
-        function imprimirRelatorio() {
+        function imprimirRelatorio(comoPdf = false) {
+            const area = document.getElementById('area-relatorio');
+            if (!area || area.classList.contains('hidden')) {
+                showMessage('Gere um relatório antes de imprimir.', 'warning');
+                return;
+            }
+
+            if (comoPdf) {
+                showMessage('Na janela de impressão, escolha "Salvar como PDF".', 'info');
+            }
+
+            const originalTitle = document.title;
+            const tituloEl = document.getElementById('titulo-relatorio');
+            const tituloTxt = tituloEl ? tituloEl.textContent.trim() : 'Relatório';
+
+            const oldPrintHeader = document.getElementById('relatorio-print-meta');
+            if (oldPrintHeader) oldPrintHeader.remove();
+            const oldStyles = document.getElementById('print-relatorio-styles');
+            if (oldStyles) oldStyles.remove();
+
+            const metaDiv = document.createElement('div');
+            metaDiv.id = 'relatorio-print-meta';
+            metaDiv.className = 'hidden print:block mb-4 pb-2 border-b border-gray-400 text-xs text-gray-700';
+            metaDiv.innerHTML = `
+                <div style="font-weight:700;font-size:14px;color:#111827;">Sistema de Controle de Faltas - Agrícola CCT</div>
+                <div style="margin-top:2px;">Emitido em: ${new Date().toLocaleString('pt-BR')}</div>
+            `;
+            area.insertBefore(metaDiv, area.firstChild);
+
+            const style = document.createElement('style');
+            style.id = 'print-relatorio-styles';
+            style.textContent = `
+                @media print {
+                    @page {
+                        margin: 10mm;
+                        size: A4 portrait;
+                    }
+                    #relatorio-print-meta {
+                        display: block !important;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+
+            document.body.classList.add('printing-relatorio');
+            document.title = tituloTxt;
+
+            let cleaned = false;
+            const cleanup = () => {
+                if (cleaned) return;
+                cleaned = true;
+                const m = document.getElementById('relatorio-print-meta');
+                if (m) m.remove();
+                const s = document.getElementById('print-relatorio-styles');
+                if (s) s.remove();
+                document.body.classList.remove('printing-relatorio');
+                document.title = originalTitle;
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
             window.print();
+            setTimeout(cleanup, 1500);
         }
 
         function exportarRelatorioPDF() {
-            showMessage('Funcionalidade de exportação PDF em desenvolvimento!', 'info');
+            imprimirRelatorio(true);
         }
 
         function exportarRelatorioExcel() {
-            showMessage('Funcionalidade de exportação Excel em desenvolvimento!', 'info');
+            if (typeof XLSX === 'undefined') {
+                showMessage('Biblioteca Excel indisponível no momento. Use Exportar CSV.', 'warning');
+                return;
+            }
+            const tipoAtual = document.getElementById('tipo-relatorio')?.value;
+            const wb = XLSX.utils.book_new();
+
+            if (tipoAtual === 'frente_status' && Array.isArray(window._relatorioFrenteExportRows) && window._relatorioFrenteExportRows.length > 0) {
+                const ws = XLSX.utils.json_to_sheet(window._relatorioFrenteExportRows.map(r => ({
+                    'Função': r.funcao,
+                    'Matrícula': r.matricula,
+                    'Nome': r.nome,
+                    'Setor / Local': r.setor,
+                    'Frente': r.frente,
+                    'Status': r.status,
+                    'Líder': r.lider,
+                    'Turno': r.turno
+                })));
+                XLSX.utils.book_append_sheet(wb, ws, 'Frente por Funcao');
+                XLSX.writeFile(wb, 'relatorio_frente_por_funcao.xlsx');
+                return;
+            }
+            if (tipoAtual === 'cnh_status' && Array.isArray(window._relatorioCnhExportRows) && window._relatorioCnhExportRows.length > 0) {
+                const ws = XLSX.utils.json_to_sheet(window._relatorioCnhExportRows.map(r => ({
+                    'Função': r.funcao,
+                    'Matrícula': r.matricula,
+                    'Nome': r.nome,
+                    'Frente': r.frente,
+                    'Número CNH': r.cnhNumero,
+                    'Expedição': r.cnhExpedicao,
+                    'Vencimento': r.cnhVencimento,
+                    'Status CNH': r.status,
+                    'Líder': r.lider
+                })));
+                XLSX.utils.book_append_sheet(wb, ws, 'CNH Motoristas');
+                XLSX.writeFile(wb, 'relatorio_cnh_motoristas.xlsx');
+                return;
+            }
+
+            const area = document.getElementById('conteudo-relatorio');
+            const tables = area ? Array.from(area.querySelectorAll('table')) : [];
+            if (tables.length === 0) {
+                showMessage('Nenhuma tabela encontrada no relatório.', 'error');
+                return;
+            }
+            tables.forEach((tbl, idx) => {
+                const ws = XLSX.utils.table_to_sheet(tbl);
+                XLSX.utils.book_append_sheet(wb, ws, `Relatorio_${idx + 1}`);
+            });
+            XLSX.writeFile(wb, 'relatorio.xlsx');
         }
 
         function exportarRelatorioCSV() {
